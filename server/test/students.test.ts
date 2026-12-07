@@ -24,7 +24,9 @@ test('create student returns temp password; student logs in with student number 
 test('duplicate student number returns 409', async () => {
   const agent = await staffAgent();
   await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00001' }));
-  expect((await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00001' }))).status).toBe(409);
+  const dup = await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00001' }));
+  expect(dup.status).toBe(409);
+  expect(dup.body.error.details).toEqual([{ path: 'studentNumber', message: 'Already in use' }]);
 });
 
 test('missing guardian phone returns 400 naming guardian.phone', async () => {

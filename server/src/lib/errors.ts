@@ -29,7 +29,9 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   if (err?.code === 11000) {
-    res.status(409).json({ error: { code: 'DUPLICATE', message: 'A record with that value already exists', details: err.keyValue } });
+    // Same details shape as validation errors, so the client shows it under the field.
+    const details = Object.keys(err.keyValue ?? {}).map((path) => ({ path, message: 'Already in use' }));
+    res.status(409).json({ error: { code: 'DUPLICATE', message: 'A record with that value already exists', details } });
     return;
   }
   if (err?.name === 'CastError') {
