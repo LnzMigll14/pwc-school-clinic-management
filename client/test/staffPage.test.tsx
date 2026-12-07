@@ -97,3 +97,16 @@ test('Tab and Shift+Tab stay inside an open dialog', async () => {
   await userEvent.tab();
   expect(name).toHaveFocus();
 });
+
+test('the temporary password stays up until Done', async () => {
+  setup({ 'POST /api/staff/d1/reset-password': [200, { tempPassword: 'Zx9-aa1-Qq2w' }] });
+  renderApp('/staff');
+  await userEvent.click(within(await rowOf(/Dr\. Maria Lourdes Reyes/)).getByRole('button', { name: 'Reset password' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset password' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Password reset' });
+  await userEvent.keyboard('{Escape}');
+  await userEvent.click(dialog.parentElement as HTMLElement);
+  expect(screen.getByText('Zx9-aa1-Qq2w')).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(screen.queryByText('Zx9-aa1-Qq2w')).not.toBeInTheDocument());
+});
