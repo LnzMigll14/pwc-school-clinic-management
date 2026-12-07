@@ -42,7 +42,7 @@ export default function Login() {
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-[420px]">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Seal size={64} />
+          <Seal size={96} />
           <h1 className="mt-4 text-3xl font-bold tracking-tight">PWC Clinic</h1>
           <p className="text-muted">Philippine Women's College of Davao</p>
           <p className="mt-1 text-sm italic text-muted">Innovation is our tradition.</p>

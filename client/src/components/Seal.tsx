@@ -1,12 +1,6 @@
-/** Placeholder seal (not the school's official seal image). */
+import seal from '../assets/pwc-seal.png';
+
+/** The PWC seal. Decorative: the college name always sits beside it in text. */
 export function Seal({ size = 46 }: { size?: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full bg-maroon font-bold text-cream"
-      style={{ width: size, height: size, fontSize: size * 0.28, boxShadow: 'inset 0 0 0 3px var(--maroon), inset 0 0 0 4px var(--cream)' }}
-    >
-      PWC
-    </div>
-  );
+  return <img src={seal} alt="" width={size} height={size} className="shrink-0 select-none" draggable={false} />;
 }
