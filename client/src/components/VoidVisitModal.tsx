@@ -13,7 +13,7 @@ export function VoidVisitModal({ visitId, onClose }: { visitId: string; onClose:
   const voidVisit = useMutation({
     mutationFn: () => api(`/api/visits/${visitId}/void`, { body: { reason: reason.trim() } }),
     onSuccess: () => {
-      for (const key of ['dashboard', 'visits', 'student']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['dashboard', 'visits', 'student', 'visit', 'audit']) qc.invalidateQueries({ queryKey: [key] });
       onClose();
     },
     onError: (err) => setErrors({ ...fieldErrors(err), form: errorMessage(err) }),

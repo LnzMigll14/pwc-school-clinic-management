@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AllergyBox } from '../../components/AllergyBox';
 import { Button } from '../../components/Button';
@@ -35,6 +35,7 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 
 export default function StudentProfile() {
   const { id = '' } = useParams();
+  const [params] = useSearchParams();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('all');
   const [tempPassword, setTempPassword] = useState<string>();
@@ -137,15 +138,17 @@ export default function StudentProfile() {
             </Card>
           </div>
           <Card>
-            <h2 className="mb-3.5 flex flex-wrap items-center gap-2.5 text-[19px] font-bold">
-              Visit history <span className="text-[15px] font-normal text-muted">· newest first, click to expand</span>
+            <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[19px] font-bold">
+                Visit history <span className="text-[15px] font-normal text-muted">· newest first, click to expand</span>
+              </h2>
               <PillGroup label="Filter visits" className="ml-auto text-sm" options={FILTERS} value={filter} onChange={setFilter} />
-            </h2>
+            </div>
             {history.error && <FormError message={errorMessage(history.error)} />}
             {history.data && visits.length === 0 && <EmptyState>No visits yet</EmptyState>}
             {visits.length > 0 && shown.length === 0 && <EmptyState>No visits with this outcome.</EmptyState>}
             {shown.map((v) => (
-              <VisitItem key={v._id} v={v} studentName={`${s.firstName} ${s.lastName}`} />
+              <VisitItem key={v._id} v={v} studentName={`${s.firstName} ${s.lastName}`} startOpen={v._id === params.get('open')} />
             ))}
           </Card>
         </div>
@@ -155,8 +158,8 @@ export default function StudentProfile() {
   );
 }
 
-function VisitItem({ v, studentName }: { v: Visit; studentName: string }) {
-  const [open, setOpen] = useState(false);
+function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentName: string; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const [modal, setModal] = useState<'close' | 'void' | null>(null);
   const voided = v.status === 'voided';
   const staff = typeof v.handledBy === 'object' ? (v.handledBy as StaffRef) : null;

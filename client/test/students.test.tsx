@@ -158,3 +158,19 @@ test('edit sends only changed fields', async () => {
   await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ program: 'BS Psychology' }));
   await waitFor(() => expect(where()).toBe('/students/st1'));
 });
+
+test('voiding an expanded visit reloads its edit history', async () => {
+  const { calls } = setup({
+    'GET /api/audit?entityType=visit&entityId=v1': [200, { entries: [] }],
+    'POST /api/visits/v1/void': [200, { visit: { ...closedVisit, status: 'voided' } }],
+  });
+  renderApp('/students/st1');
+  await userEvent.click(await screen.findByRole('button', { name: /Headache since morning/ }));
+  await screen.findByText('Edit history');
+  const audits = () => calls.filter((c) => c.url.startsWith('/api/audit')).length;
+  expect(audits()).toBe(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Void' }));
+  await userEvent.type(within(screen.getByRole('dialog')).getByLabelText('Reason'), 'Wrong student');
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Void visit' }));
+  await waitFor(() => expect(audits()).toBe(2));
+});

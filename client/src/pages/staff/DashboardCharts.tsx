@@ -49,8 +49,10 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
 
   return (
     <>
-      <h2 className="flex items-center gap-2.5 text-[19px] font-bold">
-        Visits per month <span className="text-[15px] font-normal text-muted">{isCurrent ? `${total.toLocaleString()} so far this year` : `${total.toLocaleString()} in ${year}`}</span>
+      <div className="flex items-center gap-2.5">
+        <h2 className="text-[19px] font-bold">
+          Visits per month <span className="text-[15px] font-normal text-muted">{isCurrent ? `${total.toLocaleString()} so far this year` : `${total.toLocaleString()} in ${year}`}</span>
+        </h2>
         <PillGroup
           label="Year"
           className="ml-auto text-sm"
@@ -58,7 +60,7 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
           value={String(year)}
           onChange={(y) => setYear(Number(y))}
         />
-      </h2>
+      </div>
       <div className="mt-5 grid h-[330px] grid-cols-[40px_1fr]">
         <div className="flex flex-col justify-between pb-7 text-[13px] text-muted" aria-hidden="true">
           {[4, 3, 2, 1, 0].map((k) => (

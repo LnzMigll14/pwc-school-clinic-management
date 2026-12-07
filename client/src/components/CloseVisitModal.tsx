@@ -18,9 +18,7 @@ export function CloseVisitModal({ visitId, studentName, onClose }: { visitId: st
   const close = useMutation({
     mutationFn: () => api(`/api/visits/${visitId}/close`, { body: { outcome, ...(note.trim() && { referralNote: note.trim() }) } }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-      qc.invalidateQueries({ queryKey: ['visits'] });
-      qc.invalidateQueries({ queryKey: ['student'] });
+      for (const key of ['dashboard', 'visits', 'student', 'visit', 'audit']) qc.invalidateQueries({ queryKey: [key] });
       onClose();
     },
     onError: (err) => setErrors({ ...fieldErrors(err), form: errorMessage(err) }),
@@ -41,7 +39,7 @@ export function CloseVisitModal({ visitId, studentName, onClose }: { visitId: st
       <form onSubmit={submit} noValidate>
         <FormError message={errors.form} />
         <p className="mb-2 text-sm font-semibold">Outcome</p>
-        <PillGroup label="Outcome" options={OPTIONS} value={outcome} onChange={setOutcome} className="mb-1" />
+        <PillGroup label="Outcome" variant="pills" options={OPTIONS} value={outcome} onChange={setOutcome} className="mb-1" />
         {errors.outcome && <p role="alert" className="mb-2 text-xs text-alert">{errors.outcome}</p>}
         {outcome === 'referred' && (
           <div className="mt-4">
