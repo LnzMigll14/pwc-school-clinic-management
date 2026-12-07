@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Design tokens from design/mockups (approved). */
+:root {
+  --bg: #F2EEE9;
+  --card: #FFFFFF;
+  --card-soft: #E8E2DB;
+  --ink: #221B1B;
+  --muted: #716767;
+  --line: #DDD5CD;
+  --maroon: #6E3033;
+  --maroon-deep: #4A1D20;
+  --maroon-ink: #F6EDE6;
+  --maroon-muted: #E3CFC6;
+  --cream: #FAF6EE;
+  --alert: #B42318;
+  --alert-bg: #FDECEA;
+  --ok: #35502B;
+  --ok-bg: #E9EFE6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card-soft: var(--card-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-maroon-ink: var(--maroon-ink);
+  --color-maroon-muted: var(--maroon-muted);
+  --color-cream: var(--cream);
+  --color-alert: var(--alert);
+  --color-alert-bg: var(--alert-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --radius-card: 28px;
+  --font-sans: 'Open Sans', system-ui, sans-serif;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
