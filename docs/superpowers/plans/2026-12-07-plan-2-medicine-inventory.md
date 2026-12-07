@@ -138,6 +138,7 @@ server/test/fefo.test.ts  inventory.test.ts  visitMedicines.test.ts  seed.test.t
   - Visit routes change:
     - `POST /api/visits` and `PATCH /api/visits/:id` accept `medicines?: { medicineId, quantity }[]`; run `applyMedicineChanges` in the same transaction as the visit write. Audit `changes.medicines` stores `[{ medicine, quantity }]` (no allocations).
     - `POST /api/visits/:id/void { reason, medicineGiven? }` — when the visit has medicines and `medicineGiven` is missing → 400 `MEDICINE_GIVEN_REQUIRED`; `false` → `returnAllocations` for all; audit note records the choice.
+    - **Carried over from plan 1's review:** the visit's status check (voided? open?) currently reads outside the transaction. Before void starts returning stock, re-read the visit inside the transaction (or filter the update on `status`) so a PATCH racing a void can't dispense against a voided visit or return stock twice. Switch `withTransaction` to `mongoose.connection.transaction()` at the same time so retried transactions reset document state. Add a test: concurrent `void` + `PATCH medicines` leaves stock consistent.
     - Visit GET responses (staff and `/api/me/visits`) populate `medicines.medicine` with `name, strength, form, unit`; student responses omit `allocations`.
 
 - [ ] **Step 1: Write the failing tests:**
