@@ -9,6 +9,7 @@ import { Card } from '../../components/Card';
 import { Chip } from '../../components/Chip';
 import { Field, FormError } from '../../components/Field';
 import { Modal } from '../../components/Modal';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { PillGroup } from '../../components/PillGroup';
 import { TempPasswordModal } from '../../components/TempPasswordModal';
 import { api, errorMessage, fieldErrors } from '../../lib/api';
@@ -22,6 +23,7 @@ export default function Staff() {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState<{ title: string; who: string; password: string }>();
+  const [confirm, setConfirm] = useState<{ kind: 'reset' | 'deactivate'; u: User }>();
   const list = useQuery({ queryKey: ['staff'], queryFn: () => api<{ staff: User[] }>('/api/staff') });
 
   const toast = useToast();
@@ -63,12 +65,12 @@ export default function Staff() {
                 <div className="flex gap-1.5">
                   {/* Your own password: Change password in the account menu. */}
                   {!isMe && (
-                    <Button size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u)}>
+                    <Button size="sm" disabled={reset.isPending} onClick={() => setConfirm({ kind: 'reset', u })}>
                       Reset password
                     </Button>
                   )}
                   {!isMe && (
-                    <Button size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(u)}>
+                    <Button size="sm" disabled={toggle.isPending} onClick={() => (u.active ? setConfirm({ kind: 'deactivate', u }) : toggle.mutate(u))}>
                       {u.active ? 'Deactivate' : 'Activate'}
                     </Button>
                   )}
@@ -87,6 +89,16 @@ export default function Staff() {
             setShown({ title: 'Staff account added', who: titledName(u), password });
           }}
         />
+      )}
+      {confirm?.kind === 'deactivate' && (
+        <ConfirmModal title={`Deactivate ${titledName(confirm.u)}?`} confirmLabel="Deactivate" onConfirm={() => toggle.mutate(confirm.u)} onClose={() => setConfirm(undefined)}>
+          They won't be able to log in until their account is activated again. Their records stay as they are.
+        </ConfirmModal>
+      )}
+      {confirm?.kind === 'reset' && (
+        <ConfirmModal title={`Reset ${titledName(confirm.u)}'s password?`} confirmLabel="Reset password" onConfirm={() => reset.mutate(confirm.u)} onClose={() => setConfirm(undefined)}>
+          Their current password stops working right away. You'll get a temporary password to give them.
+        </ConfirmModal>
       )}
       {shown && <TempPasswordModal title={shown.title} who={shown.who} password={shown.password} onDone={() => setShown(undefined)} />}
     </>

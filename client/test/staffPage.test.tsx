@@ -58,7 +58,28 @@ test('deactivate confirms with a toast whose Undo reactivates', async () => {
   const { calls } = setup({ 'PATCH /api/staff/d1': (body) => [200, { user: { ...doctor, ...body } }] });
   renderApp('/staff');
   await userEvent.click(within(await rowOf(/Dr\. Maria Lourdes Reyes/)).getByRole('button', { name: 'Deactivate' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }));
   const toast = await screen.findByText('Dr. Maria Lourdes Reyes deactivated');
   await userEvent.click(within(toast.closest('li') as HTMLElement).getByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ active: false }, { active: true }]));
+});
+
+test('deactivate asks first, and Cancel changes nothing', async () => {
+  const { calls } = setup();
+  renderApp('/staff');
+  await userEvent.click(within(await rowOf(/Dr\. Maria Lourdes Reyes/)).getByRole('button', { name: 'Deactivate' }));
+  const dialog = screen.getByRole('dialog', { name: 'Deactivate Dr. Maria Lourdes Reyes?' });
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+});
+
+test('reset password runs only after confirming', async () => {
+  const { calls } = setup({ 'POST /api/staff/d1/reset-password': [200, { tempPassword: 'Zx9-aa1-Qq2w' }] });
+  renderApp('/staff');
+  await userEvent.click(within(await rowOf(/Dr\. Maria Lourdes Reyes/)).getByRole('button', { name: 'Reset password' }));
+  expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  await userEvent.click(within(screen.getByRole('dialog', { name: /Reset .* password\?/ })).getByRole('button', { name: 'Reset password' }));
+  expect(await screen.findByText('Zx9-aa1-Qq2w')).toBeInTheDocument();
 });

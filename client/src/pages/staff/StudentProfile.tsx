@@ -9,6 +9,7 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Chip } from '../../components/Chip';
 import { CloseVisitModal } from '../../components/CloseVisitModal';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { EmptyState } from '../../components/EmptyState';
 import { FormError } from '../../components/Field';
 import { PillGroup } from '../../components/PillGroup';
@@ -42,6 +43,7 @@ export default function StudentProfile() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('all');
   const [tempPassword, setTempPassword] = useState<string>();
+  const [confirm, setConfirm] = useState<'reset' | 'deactivate'>();
   const profile = useQuery({
     queryKey: ['student', id],
     queryFn: () => api<{ student: Student; account: { active: boolean } }>(`/api/students/${id}`),
@@ -131,10 +133,10 @@ export default function StudentProfile() {
             <Row k="Login">{account.active ? 'Active' : 'Deactivated'}</Row>
           </dl>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="light" disabled={reset.isPending} onClick={() => reset.mutate()}>
+            <Button size="sm" variant="light" disabled={reset.isPending} onClick={() => setConfirm('reset')}>
               Reset password
             </Button>
-            <Button size="sm" variant="light" disabled={toggle.isPending} onClick={() => toggle.mutate(!account.active)}>
+            <Button size="sm" variant="light" disabled={toggle.isPending} onClick={() => (account.active ? setConfirm('deactivate') : toggle.mutate(true))}>
               {account.active ? 'Deactivate login' : 'Activate login'}
             </Button>
           </div>
@@ -176,6 +178,16 @@ export default function StudentProfile() {
           </Card>
         </div>
       </div>
+      {confirm === 'deactivate' && (
+        <ConfirmModal title={`Deactivate ${s.firstName} ${s.lastName}'s login?`} confirmLabel="Deactivate login" onConfirm={() => toggle.mutate(false)} onClose={() => setConfirm(undefined)}>
+          They won't be able to see their clinic records until the login is activated again. Their records stay as they are.
+        </ConfirmModal>
+      )}
+      {confirm === 'reset' && (
+        <ConfirmModal title={`Reset ${s.firstName} ${s.lastName}'s password?`} confirmLabel="Reset password" onConfirm={() => reset.mutate()} onClose={() => setConfirm(undefined)}>
+          Their current password stops working right away. You'll get a temporary password to give them.
+        </ConfirmModal>
+      )}
       {tempPassword && <TempPasswordModal title="Password reset" who={`${s.firstName} ${s.lastName}`} password={tempPassword} onDone={() => setTempPassword(undefined)} />}
     </>
   );
