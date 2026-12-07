@@ -10,10 +10,10 @@ import { useIndicator } from '../lib/useIndicator';
 import { Seal } from './Seal';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `press relative z-10 flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-[15px] font-semibold max-md:flex-1 md:px-5 md:text-base ${isActive ? 'text-maroon-ink' : 'text-ink hover:bg-cream'}`;
+  `press relative z-10 flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-[15px] font-semibold max-md:flex-1 max-[360px]:text-sm md:px-5 md:text-base ${isActive ? 'text-maroon-ink' : 'text-ink hover:bg-cream'}`;
 
 /** Button + popup list; closes on outside click, Escape, or choosing an item. */
-function Menu({ button, label, children, className = '', wrapClass = '' }: { button: ReactNode; label: string; children: ReactNode; className?: string; wrapClass?: string }) {
+function Menu({ button, label, children, className = '', wrapClass = '', current = false }: { button: ReactNode; label: string; children: ReactNode; className?: string; wrapClass?: string; current?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +28,7 @@ function Menu({ button, label, children, className = '', wrapClass = '' }: { but
     };
   }, [open]);
   return (
-    <div ref={ref} className={`relative ${wrapClass}`}>
+    <div ref={ref} className={`relative ${wrapClass}`} aria-current={current ? 'page' : undefined}>
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>
         {button}
       </button>
@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <small className="text-[13px] text-muted max-[1100px]:hidden">Philippine Women's College of Davao</small>
           </div>
         </Link>
-        <nav ref={nav.ref} aria-label="Main" className="relative order-last flex w-full gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_0_var(--line)] md:order-none md:mx-auto md:w-auto">
+        <nav ref={nav.ref} aria-label="Main" className="relative order-last flex w-full gap-0.5 md:gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_0_var(--line)] md:order-none md:mx-auto md:w-auto">
           <span aria-hidden="true" className="indicator pointer-events-none absolute top-0 left-0 rounded-full bg-maroon" style={nav.style} />
           <NavLink to="/" end className={navClass}>
             Dashboard
@@ -81,14 +81,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             Students
           </NavLink>
           <Menu
-            wrapClass="max-md:flex-1"
+            wrapClass="z-10 max-md:flex-1"
             label="More"
+            current={pathname.startsWith('/staff')}
             button={
               <>
                 More <ChevronDown aria-hidden="true" size={16} strokeWidth={2.25} />
               </>
             }
-            className="press flex items-center justify-center gap-1 rounded-full px-3 py-2.5 text-[15px] font-semibold hover:bg-cream max-md:w-full md:px-5 md:text-base"
+            className={`press flex items-center justify-center gap-1 rounded-full px-2 py-2.5 text-[15px] font-semibold max-md:w-full max-[360px]:text-sm md:px-5 md:text-base ${pathname.startsWith('/staff') ? 'text-maroon-ink' : 'hover:bg-cream'}`}
           >
             <Link to="/staff" className={itemClass}>
               Staff accounts

@@ -57,7 +57,7 @@ export default function Students() {
         <input
           type="search"
           aria-label="Search students"
-          placeholder="Search by name or student number"
+          placeholder="Name or student number"
           className={`${inputClass} mb-5 text-base`}
           value={q}
           onChange={(e) => setQ(e.target.value)}

@@ -55,8 +55,8 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
   return (
     <>
       <div className="flex items-center gap-2.5">
-        <h2 className="text-[19px] font-bold">
-          Visits per month <span className="text-[15px] font-normal text-muted">{isCurrent ? `${total.toLocaleString()} so far this year` : `${total.toLocaleString()} in ${year}`}</span>
+        <h2 className="min-w-0 text-[19px] font-bold">
+          Visits per month <span className="text-[15px] font-normal text-muted max-sm:block">{isCurrent ? `${total.toLocaleString()} so far this year` : `${total.toLocaleString()} in ${year}`}</span>
         </h2>
         <PillGroup
           label="Year"
@@ -110,7 +110,10 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
                   border: kind === 'future' ? '1.5px dashed #C9C0B8' : undefined,
                 }}
               >
-                <span className={`absolute -bottom-[26px] left-1/2 -translate-x-1/2 text-[13px] ${kind === 'now' ? 'font-bold text-ink' : 'text-muted'}`}>{MONTHS[i]}</span>
+                <span className={`absolute -bottom-[26px] left-1/2 -translate-x-1/2 text-[13px] ${kind === 'now' ? 'font-bold text-ink' : 'text-muted'}`} aria-hidden="true">
+                  <span className="sm:hidden">{MONTHS[i][0]}</span>
+                  <span className="max-sm:hidden">{MONTHS[i]}</span>
+                </span>
                 {hover === i && (
                   <div
                     className={`pointer-events-none absolute bottom-full z-10 mb-2 min-w-[190px] rounded-2xl bg-maroon-deep px-4 py-3 text-[13px] text-maroon-ink ${i > 8 ? 'right-0' : i < 3 ? 'left-0' : 'left-1/2 -translate-x-1/2'}`}
@@ -141,7 +144,7 @@ export function Heatmap({ counts }: { counts: number[][] }) {
   const shade = (n: number) => SHADES[max ? Math.min(4, Math.ceil((n / max) * 4)) : 0];
   return (
     <>
-      <h2 className="flex items-center gap-2.5 text-[19px] font-bold">
+      <h2 className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[19px] font-bold">
         Busiest times <span className="text-[15px] font-normal text-muted">· this month</span>
         <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-muted" aria-hidden="true">
           0
@@ -151,7 +154,7 @@ export function Heatmap({ counts }: { counts: number[][] }) {
           {max}
         </span>
       </h2>
-      <div className="mt-4.5 grid grid-cols-[110px_repeat(5,1fr)] items-center gap-2 text-[13px] text-muted">
+      <div className="mt-4.5 grid grid-cols-[88px_repeat(5,1fr)] items-center gap-1.5 sm:grid-cols-[110px_repeat(5,1fr)] sm:gap-2 text-[13px] text-muted">
         <span />
         {DAYS.map((d) => (
           <span key={d} className="text-center">
@@ -194,7 +197,7 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
       {total === 0 ? (
         <EmptyState>No visits this month yet.</EmptyState>
       ) : (
-        <div className="mt-3.5 grid grid-cols-[1fr_190px] items-center gap-4">
+        <div className="mt-3.5 grid items-center gap-4 sm:grid-cols-[1fr_190px]">
           <ul className="text-sm">
             {items.map((c, i) => (
               <li key={c.category} className="flex items-center gap-2.5 border-b border-line py-1.5">
@@ -209,7 +212,7 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
               </li>
             ))}
           </ul>
-          <svg viewBox="0 0 200 200" width="190" height="190" role="img" aria-label={`${total} visits this month by complaint`}>
+          <svg viewBox="0 0 200 200" width="190" height="190" className="justify-self-center max-sm:order-first max-sm:h-40 max-sm:w-40" role="img" aria-label={`${total} visits this month by complaint`}>
             {items.map((c, i) => {
               const len = (c.count / total) * C;
               const seg = (

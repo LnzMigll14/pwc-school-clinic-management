@@ -44,8 +44,8 @@ export function Modal({ title, onClose, children, dismissible = true }: { title:
     };
   }, []);
   return createPortal(
-    <div className="animate-fade fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4 backdrop-blur-[3px]" onMouseDown={(e) => e.target === e.currentTarget && close.current()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className="animate-pop w-full max-w-[460px] rounded-[28px] bg-card p-6 text-ink shadow-[var(--shadow-pop)]">
+    <div className="animate-fade fixed inset-0 z-50 grid overflow-y-auto overscroll-contain bg-ink/40 p-4 backdrop-blur-[3px]" onMouseDown={(e) => e.target === e.currentTarget && close.current()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} className="animate-pop m-auto w-full max-w-[460px] rounded-[28px] bg-card p-6 text-ink shadow-[var(--shadow-pop)]">
         <h2 id={id} className="mb-4 text-lg font-bold">
           {title}
         </h2>

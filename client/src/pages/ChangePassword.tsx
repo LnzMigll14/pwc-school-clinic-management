@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useToast } from '../components/Toast';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { homeFor, safeNext } from '../auth/guards';
 import { Button } from '../components/Button';
@@ -58,9 +58,15 @@ export default function ChangePassword() {
               {busy ? 'Saving…' : 'Change password'}
             </Button>
           </form>
-          <button type="button" onClick={logout} className="mt-4 w-full text-center text-sm text-muted underline">
-            Log out
-          </button>
+          {user && !user.mustChangePassword ? (
+            <Link to={homeFor(user)} className="mt-4 block text-center text-sm text-muted underline">
+              Back
+            </Link>
+          ) : (
+            <button type="button" onClick={logout} className="mt-4 w-full text-center text-sm text-muted underline">
+              Log out
+            </button>
+          )}
         </Card>
       </div>
     </main>

@@ -13,5 +13,5 @@ const VARIANTS = {
 
 export function Button({ variant = 'secondary', size = 'md', className = '', type = 'button', ...rest }: Props) {
   const sz = size === 'sm' ? 'px-3.5 py-1.5 text-[13px]' : 'px-5 py-3';
-  return <button type={type} className={`inline-flex items-center justify-center gap-2 press rounded-full border font-semibold ${sz} ${VARIANTS[variant]} ${className}`} {...rest} />;
+  return <button type={type} className={`inline-flex items-center justify-center gap-2 whitespace-nowrap press rounded-full border font-semibold ${sz} ${VARIANTS[variant]} ${className}`} {...rest} />;
 }

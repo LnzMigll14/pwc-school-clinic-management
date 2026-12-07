@@ -85,15 +85,15 @@ export default function Visits() {
         </div>
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card className="md:overflow-x-auto">
         {list.error && <FormError message={errorMessage(list.error)} />}
         {!list.data && !list.error && <SkeletonRows rows={6} label="Loading visits" />}
         {list.data && total === 0 && (
           <EmptyState>{tab === 'open' && !from && !to ? 'No one is in the clinic right now.' : 'No visits match these filters.'}</EmptyState>
         )}
         {list.data && total > 0 && (
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="text-muted">
+          <table className="w-full text-left text-sm max-md:block md:min-w-[720px]">
+            <thead className="text-muted max-md:hidden">
               <tr className="border-b border-line">
                 <th className="py-2 pr-3 font-semibold">Time in</th>
                 <th className="py-2 pr-3 font-semibold">Student</th>
@@ -103,20 +103,23 @@ export default function Visits() {
                 <th className="py-2" aria-label="Actions" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {list.data.visits.map((v) => {
                 const voided = v.status === 'voided';
                 return (
-                  <tr key={v._id} className="border-b border-line last:border-0">
-                    <td className="py-3 pr-3 whitespace-nowrap">{formatDateTime(v.timeIn)}</td>
-                    <td className="max-w-[240px] py-3 pr-3">
+                  <tr key={v._id} className="border-b border-line last:border-0 max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-x-3 max-md:gap-y-2.5 max-md:py-3.5">
+                    <td className="py-3 pr-3 whitespace-nowrap max-md:hidden">{formatDateTime(v.timeIn)}</td>
+                    <td className="max-w-[240px] py-3 pr-3 max-md:max-w-none max-md:p-0">
                       <Link to={`/students/${v.student._id}?open=${v._id}`} className="block font-semibold break-words hover:underline">
                         {v.student.firstName} {v.student.lastName}
                       </Link>
                       <span className="text-muted">{v.student.studentNumber}</span>
+                      <span className="mt-0.5 block text-muted md:hidden">
+                        <span className={voided ? 'line-through' : 'font-semibold text-ink'}>{CATEGORY_LABEL[v.complaintCategory]}</span> · {formatDateTime(v.timeIn)}
+                      </span>
                     </td>
-                    <td className={`py-3 pr-3 ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</td>
-                    <td className="py-3 pr-3">
+                    <td className={`py-3 pr-3 max-md:hidden ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</td>
+                    <td className="py-3 pr-3 max-md:max-w-[150px] max-md:p-0 max-md:text-right">
                       {voided ? (
                         <span className="press inline-flex items-center gap-2 rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
                       ) : v.status === 'open' ? (
@@ -125,8 +128,8 @@ export default function Visits() {
                         v.outcome && <Chip>{OUTCOME_LABEL[v.outcome]}</Chip>
                       )}
                     </td>
-                    <td className="py-3 pr-3">{typeof v.handledBy === 'object' ? titledName(v.handledBy as StaffRef) : ''}</td>
-                    <td className="py-3 text-right">
+                    <td className="py-3 pr-3 max-md:hidden">{typeof v.handledBy === 'object' ? titledName(v.handledBy as StaffRef) : ''}</td>
+                    <td className={`py-3 text-right max-md:col-span-2 max-md:p-0 max-md:text-left ${v.status === 'open' ? '' : 'max-md:hidden'}`}>
                       {v.status === 'open' && (
                         <Button size="sm" variant="primary" onClick={() => setClosing(v)}>
                           Close visit

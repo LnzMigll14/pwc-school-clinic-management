@@ -148,7 +148,7 @@ export default function StudentProfile() {
         </Card>
 
         <div className="min-w-0">
-          <div className="mb-5 grid grid-cols-3 gap-5">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
             <Card>
               <div className="text-[15px] text-muted">Visits this month</div>
               <div className="mt-2 text-[34px] font-bold">{history.data?.counts.thisMonth ?? '–'}</div>
@@ -157,7 +157,7 @@ export default function StudentProfile() {
               <div className="text-[15px] text-muted">Total visits</div>
               <div className="mt-2 text-[34px] font-bold">{history.data?.counts.total ?? '–'}</div>
             </Card>
-            <Card tone="soft">
+            <Card tone="soft" className="max-sm:col-span-2">
               <div className="text-[15px] text-muted">Last visit</div>
               <div className="mt-3.5 text-2xl font-bold">{last ? formatDateTime(last.timeIn) : '—'}</div>
             </Card>
@@ -165,9 +165,9 @@ export default function StudentProfile() {
           <Card>
             <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
               <h2 className="text-[19px] font-bold">
-                Visit history <span className="text-[15px] font-normal text-muted">· newest first, click to expand</span>
+                Visit history <span className="text-[15px] font-normal text-muted max-sm:block">· newest first, click to expand</span>
               </h2>
-              <PillGroup label="Filter visits" className="ml-auto text-sm" options={FILTERS} value={filter} onChange={setFilter} />
+              <PillGroup label="Filter visits" className="text-sm sm:ml-auto" options={FILTERS} value={filter} onChange={setFilter} />
             </div>
             {history.error && <FormError message={errorMessage(history.error)} />}
             {history.data && visits.length === 0 && <EmptyState>No visits yet</EmptyState>}
