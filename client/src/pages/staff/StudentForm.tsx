@@ -166,7 +166,7 @@ export default function StudentForm() {
           </>
         )}
       </div>
-      <h1 className="mb-5.5 text-[40px] font-bold tracking-tight">{id ? 'Edit student' : 'Add student'}</h1>
+      <h1 className="mb-5.5 text-[30px] font-bold sm:text-[40px] tracking-tight">{id ? 'Edit student' : 'Add student'}</h1>
       <FormError message={errors.form} />
 
       <Section title="Student">

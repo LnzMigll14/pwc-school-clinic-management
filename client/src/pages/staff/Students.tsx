@@ -48,7 +48,7 @@ export default function Students() {
   return (
     <>
       <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
-        <h1 className="text-[40px] font-bold tracking-tight">Students</h1>
+        <h1 className="text-[30px] font-bold sm:text-[40px] tracking-tight">Students</h1>
         <Link to="/students/new" className="press inline-flex items-center gap-2 rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
           <Plus aria-hidden="true" size={18} strokeWidth={2.25} /> Add student
         </Link>

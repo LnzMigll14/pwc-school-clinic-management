@@ -78,7 +78,7 @@ function Delta({ now, prev }: { now: number; prev: number }) {
 }
 
 const label = 'text-[15px] font-semibold';
-const big = 'text-[38px] leading-none font-bold tracking-tight';
+const big = 'text-[38px] leading-none font-bold tracking-tight whitespace-nowrap';
 const figure = 'mt-4 mb-3 flex items-end justify-between gap-3';
 const foot = 'mt-4.5 block border-t border-dashed border-line pt-3.5 text-[15px] font-semibold underline underline-offset-4';
 
@@ -99,10 +99,10 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="mt-7 mb-5.5 flex items-end justify-between">
-        <h1 className="text-[44px] font-bold tracking-tight">Dashboard</h1>
+      <div className="mt-7 mb-5.5 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-[32px] font-bold tracking-tight sm:text-[44px]">Dashboard</h1>
         {data && (
-          <div className="flex items-center gap-2.5 rounded-full bg-card px-4.5 py-2.5 font-semibold">
+          <div className="flex items-center gap-2.5 rounded-full bg-card px-4.5 py-2.5 font-semibold whitespace-nowrap">
             <span className="h-2.5 w-2.5 rounded-full bg-maroon shadow-[0_0_0_4px_#6E303322]" />
             {data.openVisits.length} in clinic now
           </div>
@@ -130,7 +130,7 @@ export default function Dashboard() {
 
       {data && (
         <>
-          <section className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2">
+          <section className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
             <Card tone="dark">
               <div className={`${label} text-maroon-muted`}>Visits {RANGE_NOUN[range]}</div>
               <div className={figure}>
@@ -249,7 +249,7 @@ export default function Dashboard() {
 function DashboardSkeleton() {
   return (
     <Loading label="Loading dashboard">
-      <div className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2">
+      <div className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className={`h-[180px] rounded-[28px] px-6 py-6 ${i === 0 ? 'bg-maroon-deep' : i === 1 ? 'bg-card' : 'bg-card-soft'}`}>
             <Skeleton dark={i === 0} className="h-4 w-28" />

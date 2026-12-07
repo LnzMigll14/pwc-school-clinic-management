@@ -41,7 +41,7 @@ export default function Staff() {
   return (
     <>
       <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
-        <h1 className="text-[40px] font-bold tracking-tight">Staff accounts</h1>
+        <h1 className="text-[30px] font-bold sm:text-[40px] tracking-tight">Staff accounts</h1>
         <Button variant="primary" onClick={() => setAdding(true)}>
           <Plus aria-hidden="true" size={18} strokeWidth={2.25} /> Add staff
         </Button>

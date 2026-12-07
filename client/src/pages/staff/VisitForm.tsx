@@ -178,7 +178,7 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
         {visit ? ' / Edit visit' : ' / New visit'}
       </div>
       <div className="mb-5.5 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[40px] font-bold tracking-tight">{visit ? 'Edit visit' : 'New visit'}</h1>
+        <h1 className="text-[30px] font-bold sm:text-[40px] tracking-tight">{visit ? 'Edit visit' : 'New visit'}</h1>
         <span className="text-[15px] text-muted">{visit ? `Time in ${formatDateTime(visit.timeIn)}` : 'Time in is stamped when you save.'}</span>
       </div>
 
@@ -329,7 +329,7 @@ function PickStudent({ onPick }: { onPick: (id: string) => void }) {
   const { data, error, term } = useStudentSearch(q);
   return (
     <>
-      <h1 className="mt-7 mb-1.5 text-[40px] font-bold tracking-tight">New visit</h1>
+      <h1 className="mt-7 mb-1.5 text-[30px] font-bold sm:text-[40px] tracking-tight">New visit</h1>
       <p className="mb-5.5 text-muted">First, find the student.</p>
       <Card className="max-w-[720px]">
         <input type="search" aria-label="Search students" placeholder="Search by name or student number" className={`${inputClass} mb-4 text-base`} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />

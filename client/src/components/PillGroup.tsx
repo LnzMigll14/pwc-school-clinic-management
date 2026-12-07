@@ -4,13 +4,13 @@ type Option<T extends string> = { value: T; label: string };
 
 const STYLES = {
   segmented: {
-    group: 'gap-1 rounded-[22px] bg-card-soft p-1',
+    group: 'flex-nowrap gap-1 rounded-[22px] bg-card-soft p-1',
     on: 'text-ink',
     off: 'text-muted hover:text-ink',
-    base: 'press relative z-10 rounded-full px-5 py-2 font-semibold',
+    base: 'press relative z-10 rounded-full px-4 py-2 font-semibold whitespace-nowrap sm:px-5',
   },
   pills: {
-    group: 'gap-2',
+    group: 'flex-wrap gap-2',
     on: 'border-maroon bg-maroon text-maroon-ink',
     off: 'border-line bg-card hover:border-line-strong hover:bg-cream',
     base: 'press rounded-full border px-3.5 py-2 text-sm font-semibold',
@@ -39,7 +39,7 @@ export function PillGroup<T extends string>({
   const segmented = variant === 'segmented';
   const { ref, style } = useIndicator<HTMLDivElement>('[aria-pressed="true"]', `${value}|${options.map((o) => o.label).join()}`);
   return (
-    <div ref={ref} role="group" aria-label={label} aria-labelledby={labelledBy} className={`relative flex flex-wrap ${s.group} ${className}`}>
+    <div ref={ref} role="group" aria-label={label} aria-labelledby={labelledBy} className={`relative flex ${s.group} ${className}`}>
       {segmented && (
         <span
           aria-hidden="true"

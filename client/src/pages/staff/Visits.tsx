@@ -50,7 +50,7 @@ export default function Visits() {
   return (
     <>
       <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
-        <h1 className="text-[40px] font-bold tracking-tight">Visits</h1>
+        <h1 className="text-[30px] font-bold sm:text-[40px] tracking-tight">Visits</h1>
         <Link to="/visits/new" className="press inline-flex items-center gap-2 rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
           <Plus aria-hidden="true" size={18} strokeWidth={2.25} /> New visit
         </Link>

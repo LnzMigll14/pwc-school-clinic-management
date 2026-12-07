@@ -10,10 +10,10 @@ import { useIndicator } from '../lib/useIndicator';
 import { Seal } from './Seal';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `press relative z-10 flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold ${isActive ? 'text-maroon-ink' : 'text-ink hover:bg-cream'}`;
+  `press relative z-10 flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-[15px] font-semibold max-md:flex-1 md:px-5 md:text-base ${isActive ? 'text-maroon-ink' : 'text-ink hover:bg-cream'}`;
 
 /** Button + popup list; closes on outside click, Escape, or choosing an item. */
-function Menu({ button, label, children, className = '' }: { button: ReactNode; label: string; children: ReactNode; className?: string }) {
+function Menu({ button, label, children, className = '', wrapClass = '' }: { button: ReactNode; label: string; children: ReactNode; className?: string; wrapClass?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +28,7 @@ function Menu({ button, label, children, className = '' }: { button: ReactNode; 
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${wrapClass}`}>
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>
         {button}
       </button>
@@ -55,8 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = useIndicator<HTMLElement>('[aria-current="page"]', `${pathname}|${openCount}`);
 
   return (
-    <div className="mx-auto max-w-[1320px] px-8 pt-7 pb-12">
-      <header className="flex items-center gap-6">
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-12 sm:px-8 sm:pt-7">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <Link to="/" className="flex shrink-0 items-center gap-3 min-[1100px]:min-w-[260px]">
           <Seal />
           <div>
@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <small className="text-[13px] text-muted max-[1100px]:hidden">Philippine Women's College of Davao</small>
           </div>
         </Link>
-        <nav ref={nav.ref} aria-label="Main" className="relative mx-auto flex gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_0_var(--line)]">
+        <nav ref={nav.ref} aria-label="Main" className="relative order-last flex w-full gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_0_var(--line)] md:order-none md:mx-auto md:w-auto">
           <span aria-hidden="true" className="indicator pointer-events-none absolute top-0 left-0 rounded-full bg-maroon" style={nav.style} />
           <NavLink to="/" end className={navClass}>
             Dashboard
@@ -81,13 +81,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             Students
           </NavLink>
           <Menu
+            wrapClass="max-md:flex-1"
             label="More"
             button={
               <>
                 More <ChevronDown aria-hidden="true" size={16} strokeWidth={2.25} />
               </>
             }
-            className="press flex items-center gap-1 rounded-full px-5 py-2.5 font-semibold hover:bg-cream"
+            className="press flex items-center justify-center gap-1 rounded-full px-3 py-2.5 text-[15px] font-semibold hover:bg-cream max-md:w-full md:px-5 md:text-base"
           >
             <Link to="/staff" className={itemClass}>
               Staff accounts
@@ -96,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         {user && (
           <Menu
+            wrapClass="ml-auto md:ml-0"
             label="Account"
             button={initials(user.name)}
             className="press grid h-12 w-12 place-items-center rounded-full bg-card text-xs font-bold shadow-[0_0_0_1px_var(--line)] hover:shadow-[0_0_0_1px_var(--line-strong)]"

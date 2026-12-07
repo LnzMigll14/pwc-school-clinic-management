@@ -83,7 +83,7 @@ export default function StudentProfile() {
         / {s.studentNumber}
       </div>
       <div className="mb-5.5 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="min-w-0 text-[40px] font-bold tracking-tight break-words">
+        <h1 className="min-w-0 text-[30px] font-bold sm:text-[40px] tracking-tight break-words">
           {s.firstName} {s.lastName}
         </h1>
         <div className="flex gap-2.5">
