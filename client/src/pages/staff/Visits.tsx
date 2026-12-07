@@ -1,3 +1,158 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { Chip } from '../../components/Chip';
+import { CloseVisitModal } from '../../components/CloseVisitModal';
+import { EmptyState } from '../../components/EmptyState';
+import { FormError, inputClass } from '../../components/Field';
+import { PillGroup } from '../../components/PillGroup';
+import { api, errorMessage } from '../../lib/api';
+import { CATEGORY_LABEL, OUTCOME_LABEL, titledName } from '../../lib/labels';
+import { formatDateTime, manilaDayRange } from '../../lib/time';
+import type { StaffRef, Student, Visit } from '../../lib/types';
+
+type Tab = 'open' | 'all' | 'voided';
+type ListVisit = Visit & { student: Pick<Student, '_id' | 'studentNumber' | 'firstName' | 'lastName'> };
+const PAGE = 50;
+
 export default function Visits() {
-  return <h1>Visits</h1>;
+  const [tab, setTab] = useState<Tab>('open');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [closing, setClosing] = useState<ListVisit | null>(null);
+
+  const qs = new URLSearchParams();
+  if (tab !== 'all') qs.set('status', tab);
+  if (from) qs.set('from', manilaDayRange(from).from);
+  if (to) qs.set('to', manilaDayRange(to).to);
+  qs.set('page', String(page));
+
+  const list = useQuery({
+    queryKey: ['visits', 'list', qs.toString()],
+    queryFn: () => api<{ visits: ListVisit[]; total: number }>(`/api/visits?${qs}`),
+    placeholderData: keepPreviousData,
+  });
+  const openCount = useQuery({ queryKey: ['visits', 'openCount'], queryFn: () => api<{ total: number }>('/api/visits?status=open'), refetchInterval: 60_000 });
+
+  const reset = <T,>(fn: (v: T) => void) => (v: T) => {
+    fn(v);
+    setPage(1);
+  };
+  const total = list.data?.total ?? 0;
+  const first = total ? (page - 1) * PAGE + 1 : 0;
+  const last = Math.min(page * PAGE, total);
+
+  return (
+    <>
+      <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
+        <h1 className="text-[40px] font-bold tracking-tight">Visits</h1>
+        <Link to="/visits/new" className="rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
+          ＋ New visit
+        </Link>
+      </div>
+
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <PillGroup
+          label="Status"
+          options={[
+            { value: 'open', label: openCount.data ? `Open (${openCount.data.total})` : 'Open' },
+            { value: 'all', label: 'All' },
+            { value: 'voided', label: 'Voided' },
+          ]}
+          value={tab}
+          onChange={reset(setTab)}
+        />
+        <div className="flex items-end gap-3">
+          {[
+            ['From', from, setFrom],
+            ['To', to, setTo],
+          ].map(([label, value, set]) => (
+            <label key={label as string} className="text-sm font-semibold">
+              {label as string}
+              <input type="date" className={`${inputClass} mt-1 block`} value={value as string} onChange={(e) => reset(set as (v: string) => void)(e.target.value)} />
+            </label>
+          ))}
+          {(from || to) && (
+            <Button size="sm" className="mb-2" onClick={() => (setFrom(''), setTo(''), setPage(1))}>
+              Clear dates
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Card className="overflow-x-auto">
+        {list.error && <FormError message={errorMessage(list.error)} />}
+        {list.data && total === 0 && (
+          <EmptyState>{tab === 'open' && !from && !to ? 'No one is in the clinic right now.' : 'No visits match these filters.'}</EmptyState>
+        )}
+        {list.data && total > 0 && (
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="text-muted">
+              <tr className="border-b border-line">
+                <th className="py-2 pr-3 font-semibold">Time in</th>
+                <th className="py-2 pr-3 font-semibold">Student</th>
+                <th className="py-2 pr-3 font-semibold">Complaint</th>
+                <th className="py-2 pr-3 font-semibold">Outcome</th>
+                <th className="py-2 pr-3 font-semibold">Handled by</th>
+                <th className="py-2" aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.visits.map((v) => {
+                const voided = v.status === 'voided';
+                return (
+                  <tr key={v._id} className="border-b border-line last:border-0">
+                    <td className="py-3 pr-3 whitespace-nowrap">{formatDateTime(v.timeIn)}</td>
+                    <td className="max-w-[240px] py-3 pr-3">
+                      <Link to={`/students/${v.student._id}?open=${v._id}`} className="block font-semibold break-words hover:underline">
+                        {v.student.firstName} {v.student.lastName}
+                      </Link>
+                      <span className="text-muted">{v.student.studentNumber}</span>
+                    </td>
+                    <td className={`py-3 pr-3 ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</td>
+                    <td className="py-3 pr-3">
+                      {voided ? (
+                        <span className="rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
+                      ) : v.status === 'open' ? (
+                        <span className="rounded-full bg-maroon px-2.5 py-0.5 text-xs font-bold text-maroon-ink">Open</span>
+                      ) : (
+                        v.outcome && <Chip>{OUTCOME_LABEL[v.outcome]}</Chip>
+                      )}
+                    </td>
+                    <td className="py-3 pr-3">{typeof v.handledBy === 'object' ? titledName(v.handledBy as StaffRef) : ''}</td>
+                    <td className="py-3 text-right">
+                      {v.status === 'open' && (
+                        <Button size="sm" variant="primary" onClick={() => setClosing(v)}>
+                          Close visit
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {total > 0 && (
+          <div className="mt-4 flex items-center justify-between gap-3 text-sm text-muted">
+            <span>
+              Showing {first}–{last} of {total}
+            </span>
+            <div className="flex gap-2">
+              <Button size="sm" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                ← Prev
+              </Button>
+              <Button size="sm" aria-label="Next page" disabled={last >= total} onClick={() => setPage(page + 1)}>
+                Next →
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+      {closing && <CloseVisitModal visitId={closing._id} studentName={`${closing.student.firstName} ${closing.student.lastName}`} onClose={() => setClosing(null)} />}
+    </>
+  );
 }
