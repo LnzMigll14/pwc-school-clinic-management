@@ -66,6 +66,15 @@ test('PATCH writes audit with only changed fields', async () => {
   expect(entry!.changes).toEqual({ yearLevel: { from: 2, to: 3 }, allergies: { from: [], to: ['Penicillin'] } });
 });
 
+test('PATCH without allergies/conditions leaves them unchanged', async () => {
+  const agent = await staffAgent();
+  const { student } = await createStudentWithAccount({ allergies: ['Penicillin'], conditions: ['Asthma'] });
+  const res = await agent.patch(`/api/students/${student._id}`).send({ contactNumber: '09170000000' });
+  expect(res.status).toBe(200);
+  expect(res.body.student.allergies).toEqual(['Penicillin']);
+  expect(res.body.student.conditions).toEqual(['Asthma']);
+});
+
 test('changing studentNumber lets the student log in with the new number', async () => {
   const agent = await staffAgent();
   const { student, password } = await createStudentWithAccount();

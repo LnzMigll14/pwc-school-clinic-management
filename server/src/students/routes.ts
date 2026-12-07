@@ -13,7 +13,7 @@ import { Student } from './model.js';
 
 const text = z.string().trim().min(1);
 const optionalText = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().optional());
-const list = z.array(z.string().trim().min(1)).default([]);
+const list = z.array(z.string().trim().min(1));
 
 const studentBody = z.object({
   studentNumber: text,
@@ -35,6 +35,8 @@ const studentBody = z.object({
   conditions: list,
 });
 const AUDITED = Object.keys(studentBody.shape);
+// Defaults only on create: in zod, a default inside partial() still fills missing keys and would wipe stored lists on PATCH.
+const studentCreate = studentBody.extend({ allergies: list.default([]), conditions: list.default([]) });
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -70,7 +72,7 @@ studentsRouter.get('/', async (req, res) => {
 });
 
 studentsRouter.post('/', async (req, res) => {
-  const body = parseBody(studentBody, req.body);
+  const body = parseBody(studentCreate, req.body);
   const tempPassword = generateTempPassword();
   const passwordHash = await hashPassword(tempPassword);
   const result = await withTransaction(async (session) => {
