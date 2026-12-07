@@ -1,9 +1,14 @@
 {
   "name": "pwc-clinic",
   "private": true,
-  "workspaces": ["server"],
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
-    "test": "npm test -w server",
-    "dev": "npm run dev -w server"
+    "test": "npm test --workspaces --if-present",
+    "dev": "npm run dev -w server",
+    "dev:memory": "npm run dev:memory -w server",
+    "dev:client": "npm run dev -w client"
   }
 }
