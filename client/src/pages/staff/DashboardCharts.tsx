@@ -197,7 +197,7 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
         <div className="mt-3.5 grid grid-cols-[1fr_190px] items-center gap-4">
           <ul className="text-sm">
             {items.map((c, i) => (
-              <li key={c.category} className="flex items-center gap-2.5 border-b border-black/[.03] py-1.5">
+              <li key={c.category} className="flex items-center gap-2.5 border-b border-line py-1.5">
                 <i
                   className="h-3 w-3 shrink-0 rounded"
                   style={{
@@ -245,15 +245,15 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
 }
 
 /** Small bar strip for a stat card; the last (or `highlight`) bar is the one that matters. */
-export function MiniBars({ values, label, dark = false, highlight = values.length - 1 }: { values: number[]; label: string; dark?: boolean; highlight?: number }) {
+export function MiniBars({ values, label, dark = false, small = false, highlight = values.length - 1 }: { values: number[]; label: string; dark?: boolean; small?: boolean; highlight?: number }) {
   const max = Math.max(...values, 1);
   return (
-    <div role="img" aria-label={label} className="flex h-12 shrink-0 items-end gap-1">
+    <div role="img" aria-label={label} className={`flex shrink-0 items-end gap-1 ${small ? 'h-8' : 'h-12'}`}>
       {values.map((v, i) => (
         <span
           key={i}
-          style={{ height: `max(${(v / max) * 100}%, 10px)`, ['--i' as string]: i }}
-          className={`animate-bar w-2.5 rounded-full ${i === highlight ? (dark ? 'bg-maroon-ink' : 'bg-maroon') : dark ? 'bg-white/25' : 'bg-maroon/25'}`}
+          style={{ height: `max(${(v / max) * 100}%, 14px)`, ['--i' as string]: i }}
+          className={`animate-bar w-2 rounded-full ${i === highlight ? (dark ? 'bg-maroon-ink' : 'bg-maroon') : dark ? 'bg-white/25' : 'bg-maroon/25'}`}
         />
       ))}
     </div>

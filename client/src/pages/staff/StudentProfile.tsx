@@ -118,7 +118,7 @@ export default function StudentProfile() {
             <Row k="Conditions">{s.conditions.length ? s.conditions.join(', ') : 'None recorded'}</Row>
             <Row k="Contact">{s.contactNumber || '—'}</Row>
           </dl>
-          <hr className="my-4.5 border-t border-dashed border-white/20" />
+          <hr className="my-4.5 border-t border-dashed border-white/30" />
           <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2.5 text-sm">
             <Row k="Guardian">
               {s.guardian.name} ({s.guardian.relationship})
@@ -126,7 +126,7 @@ export default function StudentProfile() {
             <Row k="Phone">{s.guardian.phone}</Row>
             {s.guardian.email && <Row k="Email">{s.guardian.email}</Row>}
           </dl>
-          <hr className="my-4.5 border-t border-dashed border-white/20" />
+          <hr className="my-4.5 border-t border-dashed border-white/30" />
           <dl className="grid grid-cols-[110px_1fr] gap-x-3 text-sm">
             <Row k="Login">{account.active ? 'Active' : 'Deactivated'}</Row>
           </dl>

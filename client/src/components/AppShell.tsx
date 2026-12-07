@@ -57,11 +57,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-[1320px] px-8 pt-7 pb-12">
       <header className="flex items-center gap-6">
-        <Link to="/" className="flex min-w-[260px] items-center gap-3">
+        <Link to="/" className="flex shrink-0 items-center gap-3 min-[1100px]:min-w-[260px]">
           <Seal />
           <div>
             <b className="block text-lg">PWC Clinic</b>
-            <small className="text-[13px] text-muted">Philippine Women's College of Davao</small>
+            <small className="text-[13px] text-muted max-[1100px]:hidden">Philippine Women's College of Davao</small>
           </div>
         </Link>
         <nav ref={nav.ref} aria-label="Main" className="relative mx-auto flex gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_0_var(--line)]">
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Menu
             label="Account"
             button={initials(user.name)}
-            className="press grid h-12 w-12 place-items-center rounded-full bg-card text-xs font-bold shadow-[0_0_0_1px_var(--line)] hover:shadow-[0_0_0_1px_#C9BFB6]"
+            className="press grid h-12 w-12 place-items-center rounded-full bg-card text-xs font-bold shadow-[0_0_0_1px_var(--line)] hover:shadow-[0_0_0_1px_var(--line-strong)]"
           >
             <div className="border-b border-line px-3 pt-1 pb-2">
               <b className="block break-words">{titledName(user)}</b>

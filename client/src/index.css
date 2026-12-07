@@ -7,7 +7,8 @@
   --card-soft: #E8E2DB;
   --ink: #221B1B;
   --muted: #5E5454; /* 5.7:1 on card-soft, 6.3:1 on bg */
-  --line: #DDD5CD;
+  --line: rgb(74 29 32 / 0.22); /* translucent so dividers read on white, cream and soft cards alike */
+  --line-strong: #8C7F79; /* form field borders: 3:1+ on every surface */
   --maroon: #6E3033;
   --maroon-deep: #4A1D20;
   --maroon-ink: #F6EDE6;
@@ -26,6 +27,7 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-maroon: var(--maroon);
   --color-maroon-deep: var(--maroon-deep);
   --color-maroon-ink: var(--maroon-ink);

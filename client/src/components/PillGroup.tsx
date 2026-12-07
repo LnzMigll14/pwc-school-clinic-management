@@ -12,7 +12,7 @@ const STYLES = {
   pills: {
     group: 'gap-2',
     on: 'border-maroon bg-maroon text-maroon-ink',
-    off: 'border-line bg-card hover:border-[#C9BFB6] hover:bg-cream',
+    off: 'border-line bg-card hover:border-line-strong hover:bg-cream',
     base: 'press rounded-full border px-3.5 py-2 text-sm font-semibold',
   },
 };

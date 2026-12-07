@@ -140,7 +140,7 @@ export default function Dashboard() {
                 <MiniBars dark values={recentMonths} label={`Visits per month, last ${recentMonths.length} months`} />
               </div>
               <Delta now={data.kpis.visits} prev={data.kpis.visitsPrev} /> <span className="ml-1.5 text-sm text-maroon-muted">{compareLabel(range, now)}</span>
-              <Link to="/visits" className={`${foot} border-white/20`}>
+              <Link to="/visits" className={`${foot} border-white/30`}>
                 See visits
               </Link>
             </Card>
@@ -177,12 +177,15 @@ export default function Dashboard() {
               </Link>
             </Card>
             <Card tone="soft">
-              <div className={`${label} text-muted`}>Top complaint</div>
-              <div className={figure}>
-                <div className={`${big} min-w-0 truncate`}>{data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}</div>
+              {/* Chart sits beside the title here: the complaint name needs the full width. */}
+              <div className="flex items-start justify-between gap-3">
+                <div className={`${label} text-muted`}>Top complaint</div>
                 {data.topComplaints.length > 1 && (
-                  <MiniBars values={data.topComplaints.map((c) => c.count)} highlight={0} label="Visits per complaint this month, most common first" />
+                  <MiniBars small values={data.topComplaints.map((c) => c.count)} highlight={0} label="Visits per complaint this month, most common first" />
                 )}
+              </div>
+              <div className={`${big} mt-1.5 mb-3 truncate`} title={data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : undefined}>
+                {data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}
               </div>
               {data.topComplaint && <Chip>{data.topComplaint.count} visits</Chip>}
               <span className="ml-1.5 text-sm text-muted">this month</span>
@@ -202,7 +205,7 @@ export default function Dashboard() {
               ) : (
                 <ul className="mt-4.5">
                   {data.openVisits.map((v, i) => (
-                    <li key={v._id} style={{ ['--i' as string]: i }} className="animate-rise grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-white/10 py-3.5 last:border-0">
+                    <li key={v._id} style={{ ['--i' as string]: i }} className="animate-rise grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-white/20 py-3.5 last:border-0">
                       <div className="min-w-0">
                         <Link to={`/students/${v.student._id}`} className="block truncate text-base font-bold hover:underline">
                           {v.student.firstName} {v.student.lastName}
