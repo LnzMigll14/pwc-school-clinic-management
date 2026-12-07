@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth/AuthProvider';
+import { AppShell } from './components/AppShell';
 import { HomeRedirect, RequireGuest, RequireStaff, RequireStudent, RequireUser } from './auth/guards';
 import Login from './pages/Login';
 import ChangePassword from './pages/ChangePassword';
@@ -13,7 +14,11 @@ import Visits from './pages/staff/Visits';
 import Staff from './pages/staff/Staff';
 import MyRecords from './pages/student/MyRecords';
 
-const staff = (el: React.ReactNode) => <RequireStaff>{el}</RequireStaff>;
+const staff = (el: React.ReactNode) => (
+  <RequireStaff>
+    <AppShell>{el}</AppShell>
+  </RequireStaff>
+);
 
 export function AppRoutes() {
   return (

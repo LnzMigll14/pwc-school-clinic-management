@@ -1,3 +1,187 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { AllergyBox } from '../../components/AllergyBox';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { Chip } from '../../components/Chip';
+import { CloseVisitModal } from '../../components/CloseVisitModal';
+import { EmptyState } from '../../components/EmptyState';
+import { FormError } from '../../components/Field';
+import { PillGroup } from '../../components/PillGroup';
+import { api, errorMessage } from '../../lib/api';
+import { CATEGORY_LABEL, type ComplaintCategory } from '../../lib/labels';
+import { formatFullDate, formatTime } from '../../lib/time';
+import type { Student } from '../../lib/types';
+import { ComplaintsDonut, Heatmap, MonthlyChart, type ComplaintCount, type Monthly } from './DashboardCharts';
+
+type Range = 'today' | 'week' | 'month';
+
+interface OpenVisit {
+  _id: string;
+  timeIn: string;
+  complaintCategory: ComplaintCategory;
+  student: Pick<Student, '_id' | 'studentNumber' | 'firstName' | 'lastName' | 'program' | 'yearLevel' | 'allergies'>;
+}
+
+interface DashboardData {
+  kpis: { visits: number; visitsPrev: number; sentHome: number; referred: number; avgMinutes: number | null };
+  openVisits: OpenVisit[];
+  topComplaint: ComplaintCount | null;
+  monthly: Monthly;
+  heatmap: { counts: number[][] };
+  topComplaints: ComplaintCount[];
+}
+
+const RANGES = [
+  { value: 'today', label: 'Today' },
+  { value: 'week', label: 'This week' },
+  { value: 'month', label: 'This month' },
+] as const;
+const RANGE_NOUN: Record<Range, string> = { today: 'today', week: 'this week', month: 'this month' };
+
+const manila = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', ...opts });
+const weekday = manila({ weekday: 'long' });
+const monthIndex = (d: Date) => Number(manila({ month: 'numeric' }).format(d)) - 1;
+
+function compareLabel(range: Range, now: Date) {
+  return range === 'today' ? `vs last ${weekday.format(now)}` : range === 'week' ? 'vs last week' : 'vs last month';
+}
+
+function Delta({ now, prev }: { now: number; prev: number }) {
+  const d = now - prev;
+  return <Chip tone="onDark">{d > 0 ? `↑ ${d}` : d < 0 ? `↓ ${-d}` : 'No change'}</Chip>;
+}
+
+const label = 'text-[15px] font-medium';
+const big = 'mt-3.5 mb-2 text-[38px] font-bold tracking-tight';
+const foot = 'mt-4.5 block border-t border-dashed border-line pt-3.5 text-[15px] font-semibold underline underline-offset-4';
+
 export default function Dashboard() {
-  return <h1>Dashboard</h1>;
+  const [range, setRange] = useState<Range>('today');
+  const [closing, setClosing] = useState<OpenVisit | null>(null);
+  const { data, error, isPending } = useQuery({
+    queryKey: ['dashboard', range],
+    queryFn: () => api<DashboardData>(`/api/dashboard?range=${range}`),
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const now = new Date();
+
+  return (
+    <>
+      <div className="mt-7 mb-5.5 flex items-end justify-between">
+        <h1 className="text-[44px] font-bold tracking-tight">Dashboard</h1>
+        {data && (
+          <div className="flex items-center gap-2.5 rounded-full bg-card px-4.5 py-2.5 font-semibold">
+            <span className="h-2.5 w-2.5 rounded-full bg-maroon shadow-[0_0_0_4px_#6E303322]" />
+            {data.openVisits.length} in clinic now
+          </div>
+        )}
+      </div>
+
+      <div className="mb-5.5 flex flex-wrap items-center justify-between gap-4">
+        <PillGroup label="Period" options={RANGES} value={range} onChange={setRange} />
+        <div className="text-muted">🕘 {formatFullDate(now)}</div>
+        <div className="flex gap-2.5">
+          <Button disabled title="Coming with exports">
+            ⤓ Export
+          </Button>
+          <Link to="/visits/new" className="inline-flex items-center rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
+            ＋ New visit
+          </Link>
+        </div>
+      </div>
+
+      {error && <FormError message={errorMessage(error)} />}
+      {isPending && <p className="text-muted">Loading…</p>}
+
+      {data && (
+        <>
+          <section className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2">
+            <Card tone="dark">
+              <div className={`${label} text-maroon-muted`}>Visits {RANGE_NOUN[range]}</div>
+              <div className={big}>{data.kpis.visits}</div>
+              <Delta now={data.kpis.visits} prev={data.kpis.visitsPrev} /> <span className="ml-1.5 text-sm text-maroon-muted">{compareLabel(range, now)}</span>
+              <Link to="/visits" className={`${foot} border-white/20`}>
+                See visits
+              </Link>
+            </Card>
+            <Card>
+              <div className={`${label} text-muted`}>Sent home · Referred</div>
+              <div className={big}>
+                {data.kpis.sentHome} · {data.kpis.referred}
+              </div>
+              <span className="text-sm text-muted">{RANGE_NOUN[range]}</span>
+              <Link to="/visits" className={foot}>
+                See outcomes
+              </Link>
+            </Card>
+            <Card tone="soft">
+              <div className={`${label} text-muted`}>Avg time in clinic</div>
+              <div className={big}>{data.kpis.avgMinutes === null ? '—' : `${data.kpis.avgMinutes} min`}</div>
+              <span className="text-sm text-muted">closed visits {RANGE_NOUN[range]}</span>
+              <Link to="/visits" className={foot}>
+                See visits
+              </Link>
+            </Card>
+            <Card tone="soft">
+              <div className={`${label} text-muted`}>Top complaint</div>
+              <div className={`${big} truncate`}>{data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}</div>
+              {data.topComplaint && <Chip>{data.topComplaint.count} visits</Chip>}
+              <span className="ml-1.5 text-sm text-muted">this month</span>
+              <Link to="/visits" className={foot}>
+                See visits
+              </Link>
+            </Card>
+          </section>
+
+          <section className="mt-5 grid grid-cols-[1fr_1.65fr] gap-5 max-[1100px]:grid-cols-1">
+            <Card tone="dark">
+              <h2 className="flex items-center gap-2.5 text-[19px] font-bold">
+                In the clinic now <span className="text-[15px] font-normal text-maroon-muted">· open visits</span>
+              </h2>
+              {data.openVisits.length === 0 ? (
+                <EmptyState className="text-left text-maroon-muted">No one is in the clinic right now.</EmptyState>
+              ) : (
+                <ul className="mt-4.5">
+                  {data.openVisits.map((v) => (
+                    <li key={v._id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-white/10 py-3.5 last:border-0">
+                      <div className="min-w-0">
+                        <Link to={`/students/${v.student._id}`} className="block truncate text-base font-bold hover:underline">
+                          {v.student.firstName} {v.student.lastName}
+                        </Link>
+                        <div className="text-[13px] text-maroon-muted">
+                          {v.student.studentNumber} · {v.student.program} {v.student.yearLevel} · {CATEGORY_LABEL[v.complaintCategory]}
+                        </div>
+                        <AllergyBox allergies={v.student.allergies} variant="chip" />
+                      </div>
+                      <div className="text-right text-[13px] text-maroon-muted">in {formatTime(v.timeIn)}</div>
+                      <Button size="sm" variant="light" className="col-start-2 justify-self-end self-start" onClick={() => setClosing(v)}>
+                        Close visit
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            <Card>
+              <MonthlyChart monthly={data.monthly} nowMonth={monthIndex(now)} />
+            </Card>
+          </section>
+
+          <section className="mt-5 grid grid-cols-[1.4fr_1fr] gap-5 max-[1100px]:grid-cols-1">
+            <Card>
+              <Heatmap counts={data.heatmap.counts} />
+            </Card>
+            <Card>
+              <ComplaintsDonut items={data.topComplaints} />
+            </Card>
+          </section>
+        </>
+      )}
+
+      {closing && <CloseVisitModal visitId={closing._id} studentName={`${closing.student.firstName} ${closing.student.lastName}`} onClose={() => setClosing(null)} />}
+    </>
+  );
 }
