@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
@@ -49,8 +50,8 @@ export default function Visits() {
     <>
       <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
         <h1 className="text-[40px] font-bold tracking-tight">Visits</h1>
-        <Link to="/visits/new" className="rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
-          ＋ New visit
+        <Link to="/visits/new" className="press inline-flex items-center gap-2 rounded-full border border-maroon bg-maroon px-5 py-3 font-semibold text-maroon-ink hover:bg-maroon-deep">
+          <Plus aria-hidden="true" size={18} strokeWidth={2.25} /> New visit
         </Link>
       </div>
 
@@ -115,7 +116,7 @@ export default function Visits() {
                     <td className={`py-3 pr-3 ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</td>
                     <td className="py-3 pr-3">
                       {voided ? (
-                        <span className="rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
+                        <span className="press inline-flex items-center gap-2 rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
                       ) : v.status === 'open' ? (
                         <span className="rounded-full bg-maroon px-2.5 py-0.5 text-xs font-bold text-maroon-ink">Open</span>
                       ) : (
@@ -143,10 +144,10 @@ export default function Visits() {
             </span>
             <div className="flex gap-2">
               <Button size="sm" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                ← Prev
+                <ChevronLeft aria-hidden="true" size={16} strokeWidth={2.25} /> Prev
               </Button>
               <Button size="sm" aria-label="Next page" disabled={last >= total} onClick={() => setPage(page + 1)}>
-                Next →
+                Next <ChevronRight aria-hidden="true" size={16} strokeWidth={2.25} />
               </Button>
             </div>
           </div>

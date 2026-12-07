@@ -47,7 +47,8 @@ function show(field: string, v: unknown): string {
 export function describeAudit(e: AuditEntry) {
   const who = titledName(e.actor);
   const when = formatDateTime(e.at);
-  const diff = Object.entries(e.changes)
+  const changes = e.changes ?? {};
+  const diff = Object.entries(changes)
     .filter(([k]) => k !== 'status')
     .map(([k, c]) => `${FIELD[k] ?? k}: “${show(k, c.from)}” → “${show(k, c.to)}”`)
     .join('; ');
@@ -55,7 +56,7 @@ export function describeAudit(e: AuditEntry) {
     e.action === 'create'
       ? `Created by ${who}`
       : e.action === 'close'
-        ? `${who} closed the visit: outcome → ${show('outcome', e.changes.outcome?.to)}`
+        ? `${who} closed the visit: outcome → ${show('outcome', changes.outcome?.to)}`
         : e.action === 'void'
           ? `${who} voided the visit: “${e.note ?? ''}”`
           : `${who} changed ${diff || 'nothing'}`;

@@ -62,7 +62,7 @@ export interface AuditEntry {
   _id: string;
   actor: StaffRef;
   action: string;
-  changes: Record<string, { from: unknown; to: unknown }>;
+  changes?: Record<string, { from: unknown; to: unknown }>; // omitted when empty (Mongoose minimize)
   note?: string;
   at: string;
 }

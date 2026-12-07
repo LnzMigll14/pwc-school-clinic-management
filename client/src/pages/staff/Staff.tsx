@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button } from '../../components/Button';
@@ -36,7 +37,7 @@ export default function Staff() {
       <div className="mt-7 mb-5.5 flex items-center justify-between gap-4">
         <h1 className="text-[40px] font-bold tracking-tight">Staff accounts</h1>
         <Button variant="primary" onClick={() => setAdding(true)}>
-          ＋ Add staff
+          <Plus aria-hidden="true" size={18} strokeWidth={2.25} /> Add staff
         </Button>
       </div>
       <Card className="max-w-[860px]">

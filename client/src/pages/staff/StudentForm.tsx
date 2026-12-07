@@ -201,7 +201,7 @@ export default function StudentForm() {
       </Section>
 
       <div className="flex justify-end gap-2.5">
-        <Link to={id ? `/students/${id}` : '/students'} className="rounded-full border border-line bg-card px-5 py-3 font-semibold hover:bg-cream">
+        <Link to={id ? `/students/${id}` : '/students'} className="press inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-3 font-semibold hover:bg-cream">
           Cancel
         </Link>
         <Button type="submit" variant="primary" disabled={busy}>

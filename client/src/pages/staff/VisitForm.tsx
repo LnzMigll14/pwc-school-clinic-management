@@ -273,7 +273,7 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
             )}
 
             <div className="flex justify-end gap-2.5">
-              <Link to={`/students/${studentId}`} className="rounded-full border border-line bg-card px-5 py-3 font-semibold hover:bg-cream">
+              <Link to={`/students/${studentId}`} className="press inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-3 font-semibold hover:bg-cream">
                 Cancel
               </Link>
               <Button type="submit" variant="primary" disabled={!ready || busy}>

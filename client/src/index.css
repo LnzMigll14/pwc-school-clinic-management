@@ -39,7 +39,71 @@
   --font-sans: 'Open Sans', system-ui, sans-serif;
 }
 
-body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); }
-:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+/* Motion: confident deceleration in, quicker out. Durations scale with distance travelled. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 420ms;
+  --shadow-pop: 0 1px 2px rgb(34 27 27 / 0.06), 0 12px 32px -8px rgb(74 29 32 / 0.22);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Browser surfaces carry the palette too. */
+::selection { background: var(--maroon-muted); color: var(--maroon-deep); }
+input, textarea { caret-color: var(--maroon); }
+html { scrollbar-color: #C9BFB6 transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #C9BFB6; border-radius: 999px; border: 3px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+a { text-decoration-thickness: 1px; }
+.tabular, td, dd, time { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; border-radius: 6px; }
+/* On maroon cards the maroon ring disappears (≈1.4:1); use the cream ink instead. */
+.bg-maroon-deep :focus-visible, .bg-maroon :focus-visible { outline-color: var(--maroon-ink); }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 1px; border-radius: 14px; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* Press feedback for every button-like control; transform only, so it never shifts layout. */
+.press { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.press:not(:disabled):active { transform: scale(0.97); }
+
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.95) translateY(-4px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+@keyframes ring-draw { from { stroke-dasharray: 0 999; } }
+
+.animate-page { animation: page-in var(--dur-slow) var(--ease-out) both; }
+.animate-pop { animation: pop-in var(--dur) var(--ease-out) both; }
+.animate-menu { animation: menu-in 180ms var(--ease-out) both; transform-origin: top right; }
+.animate-fade { animation: fade-in var(--dur) var(--ease-out) both; }
+.animate-rise { animation: rise-in var(--dur-slow) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+.animate-unfold { display: grid; animation: unfold 320ms var(--ease-out) both; }
+.animate-unfold > * { min-height: 0; overflow: hidden; }
+.animate-bar { transform-origin: bottom; animation: bar-grow 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.animate-ring { animation: ring-draw 900ms var(--ease-in-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+
+/* Sliding selection indicator shared by the nav and segmented controls. */
+.indicator { transition: transform 360ms var(--ease-out), width 360ms var(--ease-out), opacity var(--dur) var(--ease-out); }
+
+/* Reduced motion: keep opacity and colour changes that confirm state; drop travel, scale and growth. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-page, .animate-pop, .animate-menu, .animate-rise { animation-name: fade-in; animation-duration: 160ms; animation-delay: 0ms; }
+  .animate-unfold, .animate-bar, .animate-ring { animation: none; }
+  .indicator { transition: opacity var(--dur) linear; }
+  .press:not(:disabled):active { transform: none; }
+}

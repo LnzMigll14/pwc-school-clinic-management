@@ -43,7 +43,7 @@ test('renders KPI numbers and the vs-last-Monday chip for today', async () => {
   renderApp('/');
   const card = (await screen.findByText('Visits today')).closest('section > div') as HTMLElement;
   expect(within(card).getByText('18')).toBeInTheDocument();
-  expect(within(card).getByText('↑ 4')).toBeInTheDocument();
+  expect(card).toHaveTextContent('Up 4');
   expect(within(card).getByText('vs last Monday')).toBeInTheDocument();
   expect(screen.getByText('2 · 1')).toBeInTheDocument();
   expect(screen.getByText('24 min')).toBeInTheDocument();

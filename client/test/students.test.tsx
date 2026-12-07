@@ -56,7 +56,7 @@ test('search debounces and lists results with allergy chip', async () => {
 test('profile shows allergy box first when allergies exist and hides it when none', async () => {
   setup();
   renderApp('/students/st1');
-  const box = await screen.findByText(/⚠ Allergy: Mefenamic acid/);
+  const box = await screen.findByText(/Allergy: Mefenamic acid/);
   const program = screen.getByText('Program');
   expect(box.compareDocumentPosition(program) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   cleanup();

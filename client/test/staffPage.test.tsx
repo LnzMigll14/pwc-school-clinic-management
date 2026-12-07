@@ -26,7 +26,7 @@ test('own row has no deactivate button', async () => {
 });
 
 async function openAdd() {
-  await userEvent.click(await screen.findByRole('button', { name: '＋ Add staff' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Add staff' }));
   const dialog = screen.getByRole('dialog');
   await userEvent.type(within(dialog).getByLabelText('Name'), 'Teresita Cruz');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Head Nurse' }));
