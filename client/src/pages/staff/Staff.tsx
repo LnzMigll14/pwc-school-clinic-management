@@ -54,9 +54,12 @@ export default function Staff() {
                 </div>
                 <Chip tone={u.active ? 'ok' : 'neutral'}>{u.active ? 'Active' : 'Deactivated'}</Chip>
                 <div className="flex gap-1.5">
-                  <Button size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u)}>
-                    Reset password
-                  </Button>
+                  {/* Your own password: Change password in the account menu. */}
+                  {!isMe && (
+                    <Button size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u)}>
+                      Reset password
+                    </Button>
+                  )}
                   {!isMe && (
                     <Button size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(u)}>
                       {u.active ? 'Deactivate' : 'Activate'}

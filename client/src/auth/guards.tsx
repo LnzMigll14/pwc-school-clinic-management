@@ -6,7 +6,8 @@ import { useAuth } from './AuthProvider';
 export const homeFor = (user: User) => (user.role === 'staff' ? '/' : '/me');
 
 /** Only same-site paths are allowed as a post-login destination. */
-export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : null);
+// Browsers read /\host like //host, so a backslash after the first slash is refused too.
+export const safeNext = (next: string | null) => (next && /^\/(?![/\\])/.test(next) ? next : null);
 
 function Gate({ role, children }: { role: 'staff' | 'student' | 'any'; children: ReactNode }) {
   const { user, loading } = useAuth();

@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, setOnUnauthenticated } from '../lib/api';
+import { api, setOnPasswordChangeRequired, setOnUnauthenticated } from '../lib/api';
 import type { User } from '../lib/types';
 
 export interface AuthValue {
@@ -42,13 +42,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   useEffect(() => {
+    // The router navigates inside a transition; clearing the user in the same transition stops the guard's
+    // own redirect (to /login?next=…) from rendering first and overwriting ?expired=1.
     setOnUnauthenticated(() => {
-      setUser(null);
       queryClient.clear();
-      navigate('/login?expired=1', { replace: true });
+      startTransition(() => {
+        setUser(null);
+        navigate('/login?expired=1', { replace: true });
+      });
     });
-    return () => setOnUnauthenticated(null);
-  }, [navigate, queryClient]);
+    setOnPasswordChangeRequired(() => refresh()); // the guard then sends them to /change-password?next=…
+    return () => {
+      setOnUnauthenticated(null);
+      setOnPasswordChangeRequired(null);
+    };
+  }, [navigate, queryClient, refresh]);
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -67,9 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async logout() {
         await api('/api/auth/logout', { body: {} }).catch(() => {});
-        setUser(null);
         queryClient.clear();
-        navigate('/login', { replace: true });
+        startTransition(() => {
+          setUser(null);
+          navigate('/login', { replace: true });
+        });
       },
     }),
     [user, loading, refresh, navigate, queryClient],

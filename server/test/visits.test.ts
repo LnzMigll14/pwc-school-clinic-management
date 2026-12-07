@@ -164,3 +164,15 @@ test('student gets 403 on staff visit routes', async () => {
   expect((await me.get(`/api/students/${student._id}/visits`)).status).toBe(403);
   expect((await me.post('/api/visits').send(base(student._id))).status).toBe(403);
 });
+
+test('student view of a voided visit carries no clinical details or void reason', async () => {
+  const staff = await createStaff();
+  const agent = await loginAs(staff.user, staff.password);
+  const own = await createStudentWithAccount();
+  const v = (await agent.post('/api/visits').send({ studentId: own.student._id, complaintCategory: 'fever', complaintText: 'Another student note', assessment: 'Secret', treatment: 'Secret' })).body.visit;
+  await agent.post(`/api/visits/${v._id}/void`).send({ reason: 'Entered for the wrong student' });
+  const me = await loginAs(own.user, own.password);
+  const [voided] = (await me.get('/api/me/visits')).body.visits;
+  expect(voided.status).toBe('voided');
+  for (const k of ['complaintText', 'assessment', 'treatment', 'vitals', 'voidReason', 'voidedBy', 'referralNote']) expect(voided).not.toHaveProperty(k);
+});

@@ -163,6 +163,16 @@ studentHistoryRouter.get('/', async (req, res) => {
 
 /** Mounted under /api/me behind requireAuth + requireStudent. */
 export const visitsMeRouter = Router();
+// A voided visit may have been entered for the wrong student: students see only that it was voided.
+const VOIDED_HIDDEN = ['complaintText', 'vitals', 'assessment', 'treatment', 'referralNote', 'voidReason', 'voidedBy'];
 visitsMeRouter.get('/visits', async (req, res) => {
-  res.json(await history(req.user!.student!));
+  const { visits, counts } = await history(req.user!.student!);
+  res.json({
+    visits: visits.map((v) => {
+      const o = v.toJSON() as Record<string, unknown>;
+      if (v.status === 'voided') for (const k of VOIDED_HIDDEN) delete o[k];
+      return o;
+    }),
+    counts,
+  });
 });
