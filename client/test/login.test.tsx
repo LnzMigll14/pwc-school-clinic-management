@@ -15,7 +15,7 @@ test('staff login posts to /api/auth/staff/login and navigates to next', async (
 });
 
 test('student toggle switches fields and posts the student number', async () => {
-  const { calls } = mockApi({ ...loggedOut, 'POST /api/auth/student/login': [200, { user: studentUser }], 'GET /api/me/visits': [200, { visits: [], counts: { total: 0, thisMonth: 0 } }], 'GET /api/me/profile': [200, { student: {} }] });
+  const { calls } = mockApi({ ...loggedOut, 'POST /api/auth/student/login': [200, { user: studentUser }] });
   renderApp('/login');
   await userEvent.click(await screen.findByRole('button', { name: 'Student' }));
   expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
@@ -37,7 +37,7 @@ test('401 shows Incorrect login details and keeps the email typed', async () => 
 });
 
 test('next=//evil.com is ignored', async () => {
-  mockApi({ ...loggedOut, 'POST /api/auth/staff/login': [200, { user: staffUser }], 'GET /api/dashboard': [200, {}] });
+  mockApi({ ...loggedOut, 'POST /api/auth/staff/login': [200, { user: staffUser }] });
   renderApp('/login?next=%2F%2Fevil.com');
   await userEvent.type(await screen.findByLabelText('Email'), 'ana@x.test');
   await userEvent.type(screen.getByLabelText('Password'), 'Password123!');
