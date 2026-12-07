@@ -243,3 +243,31 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
     </>
   );
 }
+
+/** Small bar strip for a stat card; the last (or `highlight`) bar is the one that matters. */
+export function MiniBars({ values, label, dark = false, highlight = values.length - 1 }: { values: number[]; label: string; dark?: boolean; highlight?: number }) {
+  const max = Math.max(...values, 1);
+  return (
+    <div role="img" aria-label={label} className="flex h-12 shrink-0 items-end gap-1">
+      {values.map((v, i) => (
+        <span
+          key={i}
+          style={{ height: `max(${(v / max) * 100}%, 10px)`, ['--i' as string]: i }}
+          className={`animate-bar w-2.5 rounded-full ${i === highlight ? (dark ? 'bg-maroon-ink' : 'bg-maroon') : dark ? 'bg-white/25' : 'bg-maroon/25'}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Small progress ring for a stat card. `share` runs 0–1. */
+export function MiniRing({ share, label }: { share: number; label: string }) {
+  const C = 2 * Math.PI * 17;
+  const len = Math.min(Math.max(share, 0), 1) * C;
+  return (
+    <svg viewBox="0 0 44 44" width="48" height="48" role="img" aria-label={label} className="shrink-0">
+      <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="6" />
+      <circle cx="22" cy="22" r="17" fill="none" stroke="var(--maroon)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${len} ${C}`} transform="rotate(-90 22 22)" className="animate-ring" />
+    </svg>
+  );
+}

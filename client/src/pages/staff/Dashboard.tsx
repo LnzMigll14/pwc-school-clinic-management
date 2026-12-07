@@ -15,7 +15,8 @@ import { api, errorMessage } from '../../lib/api';
 import { CATEGORY_LABEL, type ComplaintCategory } from '../../lib/labels';
 import { formatFullDate, formatTime } from '../../lib/time';
 import type { Student } from '../../lib/types';
-import { ComplaintsDonut, Heatmap, MonthlyChart, type ComplaintCount, type Monthly } from './DashboardCharts';
+import { ComplaintsDonut, Heatmap, MiniBars, MiniRing, MonthlyChart, type ComplaintCount, type Monthly } from './DashboardCharts';
+import { CountUp } from '../../components/CountUp';
 
 type Range = 'today' | 'week' | 'month';
 
@@ -76,8 +77,9 @@ function Delta({ now, prev }: { now: number; prev: number }) {
   );
 }
 
-const label = 'text-[15px] font-medium';
-const big = 'mt-3.5 mb-2 text-[38px] font-bold tracking-tight';
+const label = 'text-[15px] font-semibold';
+const big = 'text-[38px] leading-none font-bold tracking-tight';
+const figure = 'mt-4 mb-3 flex items-end justify-between gap-3';
 const foot = 'mt-4.5 block border-t border-dashed border-line pt-3.5 text-[15px] font-semibold underline underline-offset-4';
 
 export default function Dashboard() {
@@ -90,6 +92,10 @@ export default function Dashboard() {
     placeholderData: keepPreviousData,
   });
   const now = new Date();
+  const m = monthIndex(now);
+  const recentMonths = data ? data.monthly.visits.slice(Math.max(0, m - 5), m + 1) : [];
+  // Share of the period's visits that didn't go back to class.
+  const leftClass = data && data.kpis.visits ? (data.kpis.sentHome + data.kpis.referred) / data.kpis.visits : 0;
 
   return (
     <>
@@ -127,7 +133,12 @@ export default function Dashboard() {
           <section className="grid grid-cols-4 gap-5 max-[1100px]:grid-cols-2">
             <Card tone="dark">
               <div className={`${label} text-maroon-muted`}>Visits {RANGE_NOUN[range]}</div>
-              <div className={big}>{data.kpis.visits}</div>
+              <div className={figure}>
+                <div className={big}>
+                  <CountUp value={data.kpis.visits} />
+                </div>
+                <MiniBars dark values={recentMonths} label={`Visits per month, last ${recentMonths.length} months`} />
+              </div>
               <Delta now={data.kpis.visits} prev={data.kpis.visitsPrev} /> <span className="ml-1.5 text-sm text-maroon-muted">{compareLabel(range, now)}</span>
               <Link to="/visits" className={`${foot} border-white/20`}>
                 See visits
@@ -135,8 +146,11 @@ export default function Dashboard() {
             </Card>
             <Card>
               <div className={`${label} text-muted`}>Sent home · Referred</div>
-              <div className={big}>
-                {data.kpis.sentHome} · {data.kpis.referred}
+              <div className={figure}>
+                <div className={big}>
+                  <CountUp value={data.kpis.sentHome} /> · <CountUp value={data.kpis.referred} />
+                </div>
+                <MiniRing share={leftClass} label={`${Math.round(leftClass * 100)}% of visits ${RANGE_NOUN[range]} ended in sent home or referred`} />
               </div>
               <span className="text-sm text-muted">{RANGE_NOUN[range]}</span>
               <Link to="/visits" className={foot}>
@@ -145,7 +159,18 @@ export default function Dashboard() {
             </Card>
             <Card tone="soft">
               <div className={`${label} text-muted`}>Avg time in clinic</div>
-              <div className={big}>{data.kpis.avgMinutes === null ? '—' : `${data.kpis.avgMinutes} min`}</div>
+              <div className={figure}>
+                <div className={big}>
+                  {data.kpis.avgMinutes === null ? (
+                    '—'
+                  ) : (
+                    <>
+                      <CountUp value={data.kpis.avgMinutes} /> min
+                    </>
+                  )}
+                </div>
+                {data.kpis.avgMinutes !== null && <MiniRing share={data.kpis.avgMinutes / 60} label={`${data.kpis.avgMinutes} of 60 minutes`} />}
+              </div>
               <span className="text-sm text-muted">closed visits {RANGE_NOUN[range]}</span>
               <Link to="/visits" className={foot}>
                 See visits
@@ -153,7 +178,12 @@ export default function Dashboard() {
             </Card>
             <Card tone="soft">
               <div className={`${label} text-muted`}>Top complaint</div>
-              <div className={`${big} truncate`}>{data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}</div>
+              <div className={figure}>
+                <div className={`${big} min-w-0 truncate`}>{data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}</div>
+                {data.topComplaints.length > 1 && (
+                  <MiniBars values={data.topComplaints.map((c) => c.count)} highlight={0} label="Visits per complaint this month, most common first" />
+                )}
+              </div>
               {data.topComplaint && <Chip>{data.topComplaint.count} visits</Chip>}
               <span className="ml-1.5 text-sm text-muted">this month</span>
               <Link to="/visits" className={foot}>

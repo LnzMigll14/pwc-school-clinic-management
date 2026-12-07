@@ -45,8 +45,9 @@ test('renders KPI numbers and the vs-last-Monday chip for today', async () => {
   expect(within(card).getByText('18')).toBeInTheDocument();
   expect(card).toHaveTextContent('Up 4');
   expect(within(card).getByText('vs last Monday')).toBeInTheDocument();
-  expect(screen.getByText('2 · 1')).toBeInTheDocument();
-  expect(screen.getByText('24 min')).toBeInTheDocument();
+  const cardOf = (title: string) => screen.getByText(title).closest('section > div') as HTMLElement;
+  await waitFor(() => expect(cardOf('Sent home · Referred')).toHaveTextContent(/Referred2 · 1/));
+  await waitFor(() => expect(cardOf('Avg time in clinic')).toHaveTextContent(/clinic24 min/));
 });
 
 test('switching to This month refetches with range=month', async () => {
