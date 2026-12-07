@@ -4,6 +4,8 @@ import { errorHandler, notFound } from './lib/errors.js';
 import { authRouter } from './auth/routes.js';
 import { staffRouter } from './staff/routes.js';
 import { auditRouter } from './audit/routes.js';
+import { studentMeRouter, studentsRouter } from './students/routes.js';
+import { requireAuth, requireStudent } from './auth/middleware.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -18,6 +20,8 @@ export function createApp(): express.Express {
   app.use('/api/auth', authRouter);
   app.use('/api/staff', staffRouter);
   app.use('/api/audit', auditRouter);
+  app.use('/api/students', studentsRouter);
+  app.use('/api/me', requireAuth, requireStudent, studentMeRouter);
 
   app.use(notFound);
   app.use(errorHandler);

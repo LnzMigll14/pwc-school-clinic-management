@@ -30,3 +30,35 @@ export async function loginAs(user: { role: string; email?: string | null; stude
   if (res.status !== 200) throw new Error(`login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return agent;
 }
+
+export function studentInput(overrides: Record<string, unknown> = {}) {
+  counter++;
+  return {
+    studentNumber: `2024-${String(counter).padStart(5, '0')}`,
+    firstName: 'Juan',
+    lastName: `Dela Cruz ${counter}`,
+    sex: 'M',
+    birthDate: '2005-04-12',
+    program: 'BS Information Technology',
+    yearLevel: 2,
+    guardian: { name: 'Rosa Dela Cruz', relationship: 'Mother', phone: '09171234567', email: 'rosa@test.local' },
+    allergies: [],
+    conditions: [],
+    ...overrides,
+  };
+}
+
+/** Creates a Student and its login account directly in the DB. */
+export async function createStudentWithAccount(overrides: Record<string, unknown> = {}) {
+  const { Student } = await import('../src/students/model.js');
+  const student = await Student.create(studentInput(overrides));
+  const user = await User.create({
+    role: 'student',
+    name: `${student.firstName} ${student.lastName}`,
+    studentNumber: student.studentNumber,
+    student: student._id,
+    passwordHash: await hashPassword(TEST_PASSWORD),
+    mustChangePassword: false,
+  });
+  return { student, user, password: TEST_PASSWORD };
+}
