@@ -83,3 +83,17 @@ test('reset password runs only after confirming', async () => {
   await userEvent.click(within(screen.getByRole('dialog', { name: /Reset .* password\?/ })).getByRole('button', { name: 'Reset password' }));
   expect(await screen.findByText('Zx9-aa1-Qq2w')).toBeInTheDocument();
 });
+
+test('Tab and Shift+Tab stay inside an open dialog', async () => {
+  setup();
+  renderApp('/staff');
+  await userEvent.click(await screen.findByRole('button', { name: 'Add staff' }));
+  const dialog = screen.getByRole('dialog');
+  const name = within(dialog).getByLabelText('Name');
+  const submit = within(dialog).getByRole('button', { name: 'Add staff' });
+  expect(name).toHaveFocus();
+  await userEvent.tab({ shift: true });
+  expect(submit).toHaveFocus();
+  await userEvent.tab();
+  expect(name).toHaveFocus();
+});

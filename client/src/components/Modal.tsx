@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let openCount = 0; // dialogs can hand over to each other (confirm → temp password); the page stays inert until the last closes
+
 /** Centered dialog, portalled to <body> so no animated ancestor can trap its full-screen backdrop. Escape or the backdrop closes it; focus moves inside on open and back on close. */
 export function Modal({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const id = useId();
@@ -11,10 +14,31 @@ export function Modal({ title, onClose, children }: { title: ReactNode; onClose:
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLElement>('button, input, textarea, select')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return close.current();
+      if (e.key !== 'Tab' || !box.current) return;
+      // Keep Tab inside the dialog: wrap from the last control to the first and back.
+      const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first) return e.preventDefault();
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !box.current.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !box.current.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
+    // The page behind can't be clicked, focused or read out while a dialog is open.
+    const root = document.getElementById('root');
+    openCount++;
+    if (root) root.inert = true;
     return () => {
       document.removeEventListener('keydown', onKey);
+      if (--openCount === 0 && root) root.inert = false;
       prev?.focus();
     };
   }, []);
