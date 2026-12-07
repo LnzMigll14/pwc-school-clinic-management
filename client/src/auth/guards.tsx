@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import type { User } from '../lib/types';
 import { useAuth } from './AuthProvider';
 
@@ -25,8 +25,10 @@ export const RequireUser = ({ children }: { children: ReactNode }) => <Gate role
 
 export function RequireGuest({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const [params] = useSearchParams();
   if (loading) return <p className="p-10 text-muted">Loading…</p>;
-  if (user && !user.mustChangePassword) return <Navigate to={homeFor(user)} replace />;
+  // Re-renders right after login sets the user, so it must honour ?next= too.
+  if (user && !user.mustChangePassword) return <Navigate to={safeNext(params.get('next')) ?? homeFor(user)} replace />;
   return <>{children}</>;
 }
 
