@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 export const inputClass =
-  'w-full rounded-[14px] border border-line-strong bg-cream px-3.5 py-2.5 aria-[invalid=true]:border-alert aria-[invalid=true]:bg-alert-bg';
+  'w-full rounded-[14px] border border-line-strong bg-cream px-3.5 py-2.5 transition-[border-color,box-shadow] duration-150 aria-[invalid=true]:border-alert aria-[invalid=true]:bg-alert-bg';
 
 type Props = InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; error?: string; hint?: ReactNode };
 

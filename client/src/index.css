@@ -72,7 +72,9 @@ a { text-decoration-thickness: 1px; }
 :focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; border-radius: 6px; }
 /* On maroon cards the maroon ring disappears (≈1.4:1); use the cream ink instead. */
 .bg-maroon-deep :focus-visible, .bg-maroon :focus-visible { outline-color: var(--maroon-ink); }
-input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 1px; border-radius: 14px; }
+/* Fields: the border turns maroon with a soft glow instead of a second outline around the box. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; border-color: var(--maroon); box-shadow: 0 0 0 3px rgb(110 48 51 / 0.18); }
+[aria-invalid='true']:focus-visible { border-color: var(--alert); box-shadow: 0 0 0 3px rgb(180 35 24 / 0.16); }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 
@@ -89,7 +91,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @keyframes bar-grow { from { transform: scaleY(0); } }
 @keyframes ring-draw { from { stroke-dasharray: 0 999; } }
 
-.animate-page { animation: page-in var(--dur-slow) var(--ease-out) both; }
+.animate-page { animation: page-in var(--dur-slow) var(--ease-out) backwards; } /* backwards: no transform lingers after, which would trap fixed children */
 .animate-pop { animation: pop-in var(--dur) var(--ease-out) both; }
 .animate-menu { animation: menu-in 180ms var(--ease-out) both; transform-origin: top right; }
 .animate-fade { animation: fade-in var(--dur) var(--ease-out) both; }
