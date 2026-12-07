@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { ToastProvider } from './components/Toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth/AuthProvider';
 import { AppShell } from './components/AppShell';
@@ -22,21 +23,44 @@ const staff = (el: React.ReactNode) => (
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
-      <Route path="/change-password" element={<RequireUser><ChangePassword /></RequireUser>} />
-      <Route path="/" element={staff(<Dashboard />)} />
-      <Route path="/visits" element={staff(<Visits />)} />
-      <Route path="/visits/new" element={staff(<VisitForm />)} />
-      <Route path="/visits/:id/edit" element={staff(<VisitForm />)} />
-      <Route path="/students" element={staff(<Students />)} />
-      <Route path="/students/new" element={staff(<StudentForm />)} />
-      <Route path="/students/:id" element={staff(<StudentProfile />)} />
-      <Route path="/students/:id/edit" element={staff(<StudentForm />)} />
-      <Route path="/staff" element={staff(<Staff />)} />
-      <Route path="/me" element={<RequireStudent><MyRecords /></RequireStudent>} />
-      <Route path="*" element={<HomeRedirect />} />
-    </Routes>
+    <ToastProvider>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <RequireGuest>
+              <Login />
+            </RequireGuest>
+          }
+        />
+        <Route
+          path="/change-password"
+          element={
+            <RequireUser>
+              <ChangePassword />
+            </RequireUser>
+          }
+        />
+        <Route path="/" element={staff(<Dashboard />)} />
+        <Route path="/visits" element={staff(<Visits />)} />
+        <Route path="/visits/new" element={staff(<VisitForm />)} />
+        <Route path="/visits/:id/edit" element={staff(<VisitForm />)} />
+        <Route path="/students" element={staff(<Students />)} />
+        <Route path="/students/new" element={staff(<StudentForm />)} />
+        <Route path="/students/:id" element={staff(<StudentProfile />)} />
+        <Route path="/students/:id/edit" element={staff(<StudentForm />)} />
+        <Route path="/staff" element={staff(<Staff />)} />
+        <Route
+          path="/me"
+          element={
+            <RequireStudent>
+              <MyRecords />
+            </RequireStudent>
+          }
+        />
+        <Route path="*" element={<HomeRedirect />} />
+      </Routes>
+    </ToastProvider>
   );
 }
 

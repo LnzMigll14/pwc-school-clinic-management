@@ -53,3 +53,12 @@ test('409 duplicate email shows under Email', async () => {
   await waitFor(() => expect(email).toHaveAccessibleDescription('Already in use'));
   expect(email).toHaveValue('cruz@x.test');
 });
+
+test('deactivate confirms with a toast whose Undo reactivates', async () => {
+  const { calls } = setup({ 'PATCH /api/staff/d1': (body) => [200, { user: { ...doctor, ...body } }] });
+  renderApp('/staff');
+  await userEvent.click(within(await rowOf(/Dr\. Maria Lourdes Reyes/)).getByRole('button', { name: 'Deactivate' }));
+  const toast = await screen.findByText('Dr. Maria Lourdes Reyes deactivated');
+  await userEvent.click(within(toast.closest('li') as HTMLElement).getByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ active: false }, { active: true }]));
+});

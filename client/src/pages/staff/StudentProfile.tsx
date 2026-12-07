@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useToast } from '../../components/Toast';
 import { SkeletonPage, SkeletonRows } from '../../components/Skeleton';
 import { Plus } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -57,9 +58,13 @@ export default function StudentProfile() {
       }),
     onSuccess: (r) => setTempPassword(r.tempPassword),
   });
+  const toast = useToast();
   const toggle = useMutation({
     mutationFn: (active: boolean) => api(`/api/students/${id}/account`, { method: 'PATCH', body: { active } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['student', id] }),
+    onSuccess: (_r, active) => {
+      qc.invalidateQueries({ queryKey: ['student', id] });
+      toast(`Login ${active ? 'reactivated' : 'deactivated'}`, { label: 'Undo', onClick: () => toggle.mutate(!active) });
+    },
   });
 
   if (profile.error) return <FormError message={errorMessage(profile.error)} />;

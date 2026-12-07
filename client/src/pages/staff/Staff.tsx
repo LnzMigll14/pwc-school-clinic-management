@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { useToast } from '../../components/Toast';
 import { SkeletonRows } from '../../components/Skeleton';
 import { Plus } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,9 +24,13 @@ export default function Staff() {
   const [shown, setShown] = useState<{ title: string; who: string; password: string }>();
   const list = useQuery({ queryKey: ['staff'], queryFn: () => api<{ staff: User[] }>('/api/staff') });
 
+  const toast = useToast();
   const toggle = useMutation({
     mutationFn: (u: User) => api(`/api/staff/${u._id}`, { method: 'PATCH', body: { active: !u.active } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff'] }),
+    onSuccess: (_r, u) => {
+      qc.invalidateQueries({ queryKey: ['staff'] });
+      toast(`${titledName(u)} ${u.active ? 'deactivated' : 'reactivated'}`, { label: 'Undo', onClick: () => toggle.mutate({ ...u, active: !u.active }) });
+    },
   });
   const reset = useMutation({
     mutationFn: (u: User) => api<{ tempPassword: string }>(`/api/staff/${u._id}/reset-password`, { method: 'POST' }),

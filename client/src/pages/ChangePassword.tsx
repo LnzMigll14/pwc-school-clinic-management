@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useToast } from '../components/Toast';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { homeFor, safeNext } from '../auth/guards';
@@ -12,6 +13,7 @@ export default function ChangePassword() {
   const { user, refresh, logout } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -27,6 +29,7 @@ export default function ChangePassword() {
     try {
       await api('/api/auth/change-password', { body: { currentPassword: current, newPassword: next } });
       await refresh();
+      toast('Password changed');
       navigate(safeNext(params.get('next')) ?? homeFor(user!), { replace: true });
     } catch (err) {
       setErrors({ form: errorMessage(err) });

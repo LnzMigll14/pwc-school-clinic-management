@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useToast } from './Toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { OUTCOMES, OUTCOME_LABEL, type Outcome } from '../lib/labels';
@@ -12,6 +13,7 @@ const OPTIONS = OUTCOMES.map((o) => ({ value: o, label: OUTCOME_LABEL[o] }));
 /** Asks for the outcome (and a referral note for Referred), then closes the visit. */
 export function CloseVisitModal({ visitId, studentName, onClose }: { visitId: string; studentName: string; onClose: () => void }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const [outcome, setOutcome] = useState<Outcome>();
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -19,6 +21,7 @@ export function CloseVisitModal({ visitId, studentName, onClose }: { visitId: st
     mutationFn: () => api(`/api/visits/${visitId}/close`, { body: { outcome, ...(note.trim() && { referralNote: note.trim() }) } }),
     onSuccess: () => {
       for (const key of ['dashboard', 'visits', 'student', 'visit', 'audit']) qc.invalidateQueries({ queryKey: [key] });
+      toast(`${studentName}'s visit closed · ${OUTCOME_LABEL[outcome!]}`);
       onClose();
     },
     onError: (err) => setErrors({ ...fieldErrors(err), form: errorMessage(err) }),

@@ -101,6 +101,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .indicator { transition: transform 360ms var(--ease-out), width 360ms var(--ease-out), opacity var(--dur) var(--ease-out); }
 
 /* Reduced motion: keep opacity and colour changes that confirm state; drop travel, scale and growth. */
+/* Toasts rise in; leaving is quicker than arriving. */
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.animate-toast-in { animation: toast-in 280ms var(--ease-out) both; }
+.animate-toast-out { animation: toast-out 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+
 /* Skeletons: wait 150ms before showing (fast loads never flash), then a slow sheen sweeps across. */
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skeleton {
@@ -111,7 +117,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: fade-in var(--dur) linear 150ms both; }
-  .animate-page, .animate-pop, .animate-menu, .animate-rise { animation-name: fade-in; animation-duration: 160ms; animation-delay: 0ms; }
+  .animate-toast-out { animation: fade-in 160ms linear reverse both; }
+  .animate-page, .animate-pop, .animate-menu, .animate-rise, .animate-toast-in { animation-name: fade-in; animation-duration: 160ms; animation-delay: 0ms; }
   .animate-unfold, .animate-bar, .animate-ring { animation: none; }
   .indicator { transition: opacity var(--dur) linear; }
   .press:not(:disabled):active { transform: none; }

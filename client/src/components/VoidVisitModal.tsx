@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useToast } from './Toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { Button } from './Button';
@@ -8,12 +9,14 @@ import { Modal } from './Modal';
 /** Voiding keeps the visit on record, struck through, with the reason. */
 export function VoidVisitModal({ visitId, onClose }: { visitId: string; onClose: () => void }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const voidVisit = useMutation({
     mutationFn: () => api(`/api/visits/${visitId}/void`, { body: { reason: reason.trim() } }),
     onSuccess: () => {
       for (const key of ['dashboard', 'visits', 'student', 'visit', 'audit']) qc.invalidateQueries({ queryKey: [key] });
+      toast('Visit voided');
       onClose();
     },
     onError: (err) => setErrors({ ...fieldErrors(err), form: errorMessage(err) }),

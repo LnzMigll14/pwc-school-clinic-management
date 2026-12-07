@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useToast } from '../../components/Toast';
 import { SkeletonPage } from '../../components/Skeleton';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -92,6 +93,7 @@ function Select({ label, value, onChange, error, children }: { label: string; va
 export default function StudentForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const qc = useQueryClient();
   const existing = useQuery({
     queryKey: ['student', id],
@@ -132,6 +134,7 @@ export default function StudentForm() {
         if (Object.keys(patch).length) await api(`/api/students/${id}`, { method: 'PATCH', body: patch });
         await qc.invalidateQueries({ queryKey: ['student', id] });
         qc.invalidateQueries({ queryKey: ['students'] });
+        toast('Profile saved');
         navigate(`/students/${id}`);
       } else {
         const r = await api<{ student: Student; account: { tempPassword: string } }>('/api/students', { body: toBody(form) });

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useToast } from '../../components/Toast';
 import { Loading, Skeleton, SkeletonPage } from '../../components/Skeleton';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -109,6 +110,7 @@ export default function VisitForm() {
 }
 
 function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; visit?: Visit; navigate: ReturnType<typeof useNavigate>; qc: ReturnType<typeof useQueryClient> }) {
+  const toast = useToast();
   const student = useQuery({ queryKey: ['student', studentId], queryFn: () => api<{ student: Student }>(`/api/students/${studentId}`) });
   const history = useQuery({ queryKey: ['student', studentId, 'visits'], queryFn: () => api<VisitHistory>(`/api/students/${studentId}/visits`) });
   const original = useRef(visit ? fromVisit(visit) : EMPTY);
@@ -148,6 +150,7 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
         visitId = r.visit._id;
       }
       for (const key of ['dashboard', 'visits', 'student', 'visit', 'audit']) qc.invalidateQueries({ queryKey: [key] });
+      toast(visit ? 'Visit updated' : 'Visit saved');
       navigate(`/students/${studentId}?open=${visitId}`);
     } catch (err) {
       setErrors({ ...fieldErrors(err), form: errorMessage(err) });
