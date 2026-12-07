@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "open sans",
+        "createdAt": "2026-12-07T11:03:24.876Z",
+        "reason": "brand: pwc.edu.ph uses Open Sans as its body font; user asked to base branding on that site"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "design/mockups/staff-dashboard.html"
+        ],
+        "createdAt": "2026-12-07T11:03:25.052Z",
+        "reason": "brand: warm neutral derived from pwc.edu.ph cream #FAF6EE + maroon; user asked to base branding on that site"
+      }
+    ]
+  }
+}
