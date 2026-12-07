@@ -101,7 +101,16 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .indicator { transition: transform 360ms var(--ease-out), width 360ms var(--ease-out), opacity var(--dur) var(--ease-out); }
 
 /* Reduced motion: keep opacity and colour changes that confirm state; drop travel, scale and growth. */
+/* Skeletons: wait 150ms before showing (fast loads never flash), then a slow sheen sweeps across. */
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--card-soft) 30%, #F4F0EB 50%, var(--card-soft) 70%) 0 0 / 200% 100%;
+  animation: fade-in var(--dur) var(--ease-out) 150ms both, shimmer 1.6s linear 150ms infinite;
+}
+.skeleton-dark { background-image: linear-gradient(90deg, rgb(255 255 255 / 0.08) 30%, rgb(255 255 255 / 0.16) 50%, rgb(255 255 255 / 0.08) 70%); }
+
 @media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: fade-in var(--dur) linear 150ms both; }
   .animate-page, .animate-pop, .animate-menu, .animate-rise { animation-name: fade-in; animation-duration: 160ms; animation-delay: 0ms; }
   .animate-unfold, .animate-bar, .animate-ring { animation: none; }
   .indicator { transition: opacity var(--dur) linear; }

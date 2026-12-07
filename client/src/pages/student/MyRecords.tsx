@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading, Skeleton, SkeletonRows } from '../../components/Skeleton';
 import { useAuth } from '../../auth/AuthProvider';
 import { AllergyBox } from '../../components/AllergyBox';
 import { Card } from '../../components/Card';
@@ -27,6 +28,17 @@ export default function MyRecords() {
         </button>
       </div>
       {profile.error && <FormError message={errorMessage(profile.error)} />}
+      {!s && !profile.error && (
+        <Loading label="Loading your records">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="mt-3 mb-4.5 h-4 w-3/4" />
+          <div className="mb-3.5 space-y-3 rounded-3xl bg-maroon-deep p-4.5">
+            <Skeleton dark className="h-3.5 w-2/3" />
+            <Skeleton dark className="h-3.5 w-1/2" />
+            <Skeleton dark className="h-3.5 w-3/5" />
+          </div>
+        </Loading>
+      )}
       {s && (
         <>
           <h1 className="text-[28px] font-bold tracking-tight break-words">Hi, {s.firstName}</h1>
@@ -52,6 +64,7 @@ export default function MyRecords() {
           My visits {history.data && history.data.counts.total > 0 && <span className="text-[15px] font-normal text-muted">· {history.data.counts.total} total</span>}
         </h2>
         {history.error && <FormError message={errorMessage(history.error)} />}
+        {!history.data && !history.error && <SkeletonRows rows={3} label="Loading visits" />}
         {history.data?.visits.length === 0 && <EmptyState>You haven't visited the clinic yet.</EmptyState>}
         {history.data?.visits.map((v) => {
           const voided = v.status === 'voided';

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SkeletonRows } from '../../components/Skeleton';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -64,6 +65,7 @@ export default function Students() {
         />
         <h2 className="mb-2 text-[17px] font-bold">{term ? `Results for “${term}”` : 'Recently updated'}</h2>
         {error && <FormError message={errorMessage(error)} />}
+        {!data && !error && <SkeletonRows label="Loading students" />}
         {data && data.students.length === 0 && <EmptyState>{term ? `No students match “${term}”.` : 'No students yet.'}</EmptyState>}
         <ul>
           {data?.students.map((s) => (

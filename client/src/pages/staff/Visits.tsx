@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SkeletonRows } from '../../components/Skeleton';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -86,6 +87,7 @@ export default function Visits() {
 
       <Card className="overflow-x-auto">
         {list.error && <FormError message={errorMessage(list.error)} />}
+        {!list.data && !list.error && <SkeletonRows rows={6} label="Loading visits" />}
         {list.data && total === 0 && (
           <EmptyState>{tab === 'open' && !from && !to ? 'No one is in the clinic right now.' : 'No visits match these filters.'}</EmptyState>
         )}

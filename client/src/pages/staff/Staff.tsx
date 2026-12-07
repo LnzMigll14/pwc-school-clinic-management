@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { SkeletonRows } from '../../components/Skeleton';
 import { Plus } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthProvider';
@@ -43,7 +44,7 @@ export default function Staff() {
       <Card className="max-w-[860px]">
         {list.error && <FormError message={errorMessage(list.error)} />}
         {actionError && <FormError message={errorMessage(actionError)} />}
-        {!list.data && !list.error && <p className="text-muted">Loading…</p>}
+        {!list.data && !list.error && <SkeletonRows rows={4} label="Loading staff" />}
         <ul>
           {list.data?.staff.map((u) => {
             const isMe = u._id === me?._id;

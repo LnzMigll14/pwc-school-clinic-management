@@ -15,7 +15,10 @@ export function useIndicator<T extends HTMLElement>(selector: string, key: unkno
     if (!box) return;
     const measure = () => {
       const el = box.querySelector<HTMLElement>(selector);
-      if (!el) return setStyle((s) => ({ ...s, opacity: 0 }));
+      if (!el) {
+        placed.current = false; // reappearing later snaps into place instead of sliding from a stale spot
+        return setStyle((s) => ({ ...s, opacity: 0 }));
+      }
       setStyle({
         width: el.offsetWidth,
         height: el.offsetHeight,

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { SkeletonPage } from '../../components/Skeleton';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/Button';
@@ -145,7 +146,7 @@ export default function StudentForm() {
   }
 
   if (id && existing.error) return <FormError message={errorMessage(existing.error)} />;
-  if (id && !original) return <p className="mt-7 text-muted">Loading…</p>;
+  if (id && !original) return <SkeletonPage fields={6} />;
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-[860px]">

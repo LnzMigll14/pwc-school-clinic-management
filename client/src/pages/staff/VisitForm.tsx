@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Loading, Skeleton, SkeletonPage } from '../../components/Skeleton';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AllergyBox } from '../../components/AllergyBox';
@@ -95,7 +96,7 @@ export default function VisitForm() {
   const studentId = id ? (visit && typeof visit.student === 'object' ? visit.student._id : undefined) : (params.get('student') ?? undefined);
 
   if (id && existing.error) return <FormError message={errorMessage(existing.error)} />;
-  if (id && !visit) return <p className="mt-7 text-muted">Loading…</p>;
+  if (id && !visit) return <SkeletonPage fields={5} />;
   if (visit?.status === 'voided')
     return (
       <Card className="mt-7">
@@ -307,7 +308,11 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
                 </dl>
               </>
             ) : (
-              <p className="text-maroon-muted">Loading student…</p>
+              <Loading label="Loading student" className="space-y-3">
+                <Skeleton dark className="h-5 w-3/5" />
+                <Skeleton dark className="h-3.5 w-2/5" />
+                <Skeleton dark className="h-3.5 w-1/2" />
+              </Loading>
             )}
           </Card>
         </div>
