@@ -1,4 +1,4 @@
-import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const guardianSchema = new Schema(
   {
@@ -29,5 +29,5 @@ const studentSchema = new Schema(
 );
 studentSchema.index({ lastName: 1, firstName: 1 });
 
-export type StudentDoc = HydratedDocument<InferSchemaType<typeof studentSchema>>;
 export const Student = model('Student', studentSchema);
+export type StudentDoc = InstanceType<typeof Student>;
