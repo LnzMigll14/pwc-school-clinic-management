@@ -106,7 +106,7 @@ export default function Inventory() {
                 </div>
                 <div className="w-40 text-right tabular-nums max-sm:w-auto max-sm:text-left">
                   <b className="block">{unitCount(m.onHand, m.unit)}</b>
-                  <span className="text-sm text-muted">{m.nearestExpiry ? `next expiry ${formatLongDate(m.nearestExpiry)}` : 'none on hand'}</span>
+                  <span className="text-sm whitespace-nowrap text-muted">{m.nearestExpiry ? `next expiry ${formatLongDate(m.nearestExpiry)}` : 'none on hand'}</span>
                 </div>
               </Link>
             </li>
