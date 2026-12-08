@@ -119,7 +119,7 @@ medicinesRouter.post('/:id/restock', async (req, res) => {
   if (!medicine.active) throw new HttpError(409, 'MEDICINE_INACTIVE', 'This medicine is no longer stocked. Reactivate it first.');
   const batch = await withTransaction(async (session) => {
     const [created] = await StockBatch.create(
-      [{ medicine: medicine._id, batchNo: body.batchNo, initialQuantity: body.quantity, quantity: body.quantity, expiryDate: manilaDate(body.expiryDate) }],
+      [{ medicine: medicine._id, batchNo: body.batchNo, initialQuantity: body.quantity, quantity: body.quantity, expiryDate: manilaDate(body.expiryDate)! }],
       { session },
     );
     await StockMovement.create([{ medicine: medicine._id, batch: created._id, type: 'restock', quantity: body.quantity, actor: req.user!._id }], { session });
