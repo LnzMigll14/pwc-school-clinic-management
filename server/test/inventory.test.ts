@@ -170,3 +170,17 @@ test('student gets 403 on every /api/medicines and /api/inventory route', async 
   expect((await agent.post(`/api/medicines/${med._id}/adjust`).send({})).status).toBe(403);
   expect((await agent.get('/api/inventory/alerts')).status).toBe(403);
 });
+
+test('once a medicine has stock history, strength, form and unit are locked (409); name and threshold still editable', async () => {
+  const { agent } = await staffAgent();
+  const med = await createMedicine(agent);
+  expect((await agent.patch(`/api/medicines/${med._id}`).send({ strength: '250 mg' })).status).toBe(200); // no history yet
+  await agent.post(`/api/medicines/${med._id}/restock`).send({ quantity: 5, expiryDate: '2027-06-30' });
+  for (const change of [{ strength: '500 mg' }, { form: 'capsule' }, { unit: 'box' }]) {
+    const res = await agent.patch(`/api/medicines/${med._id}`).send(change);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('MEDICINE_IN_USE');
+  }
+  expect((await Medicine.findById(med._id))!.strength).toBe('250 mg');
+  expect((await agent.patch(`/api/medicines/${med._id}`).send({ name: 'Paracetamol (Biogesic)', lowStockThreshold: 10, strength: '250 mg' })).status).toBe(200);
+});

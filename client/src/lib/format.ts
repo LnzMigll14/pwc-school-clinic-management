@@ -32,6 +32,7 @@ const FIELD: Record<string, string> = {
   complaintCategory: 'complaint',
   complaintText: 'description',
   referralNote: 'referral note',
+  medicines: 'medicine given',
   timeIn: 'time in',
   timeOut: 'time out',
 };

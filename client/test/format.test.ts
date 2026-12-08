@@ -12,3 +12,14 @@ describe('plural', () => {
     expect(plural(1284, 'visit')).toBe('1,284 visits');
   });
 });
+
+test('a medicine change reads as names and quantities', () => {
+  const entry = {
+    _id: 'a2',
+    action: 'update',
+    actor: { _id: 'n1', name: 'Ana Santos', title: 'Nurse' },
+    at: '2026-12-02T02:05:00Z',
+    changes: { medicines: { from: ['Paracetamol 500 mg × 2'], to: ['Paracetamol 500 mg × 1'] } },
+  };
+  expect(describeAudit(entry as never)).toContain('medicine given: “Paracetamol 500 mg × 2” → “Paracetamol 500 mg × 1”');
+});

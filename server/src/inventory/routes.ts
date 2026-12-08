@@ -102,6 +102,10 @@ medicinesRouter.patch('/:id', async (req, res) => {
   const body = parseBody(medicineBody.partial(), req.body);
   const medicine = await findMedicine(req.params.id);
   const before = medicine.toObject();
+  const doseChanged = (['strength', 'form', 'unit'] as const).some((k) => body[k] !== undefined && body[k] !== medicine[k]);
+  // Visits show the medicine live, so changing the dose would rewrite every past visit and the stock already on the shelf.
+  if (doseChanged && (await StockMovement.exists({ medicine: medicine._id })))
+    throw new HttpError(409, 'MEDICINE_IN_USE', "This medicine already has stock or visits, so its strength, form and unit can't change. Add it as a new medicine instead.");
   medicine.set(body);
   await withTransaction(async (session) => {
     await medicine.save({ session });

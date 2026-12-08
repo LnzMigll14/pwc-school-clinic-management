@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Router } from 'express';
-import { isValidObjectId, type Types } from 'mongoose';
+import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { computeChanges, recordAudit } from '../audit/record.js';
 import { withTransaction } from '../db.js';
 import { applyMedicineChanges, returnAllocations, type Ctx, type VisitMedicine } from '../inventory/dispense.js';
+import { Medicine } from '../inventory/model.js';
 import { HttpError } from '../lib/errors.js';
 import { LIMITS } from '../lib/limits.js';
 import { startOfManilaMonth } from '../lib/manilaTime.js';
@@ -48,6 +49,11 @@ type MedicinesInput = z.infer<typeof editable>['medicines'];
 // medicines are audited separately, without their batch allocations.
 const AUDITED = Object.keys(editable.shape).filter((k) => k !== 'medicines');
 const auditedMedicines = (ms: VisitMedicine[]) => ms.map((m) => ({ medicine: String(m.medicine), quantity: m.quantity }));
+/** "Paracetamol 500 mg × 2", so the edit history stays readable even if the medicine is renamed later. */
+async function medicineLines(ms: { medicine: string; quantity: number }[], session: ClientSession) {
+  const names = new Map((await Medicine.find({ _id: { $in: ms.map((m) => m.medicine) } }, 'name strength').session(session).lean()).map((m) => [String(m._id), `${m.name} ${m.strength}`]));
+  return ms.map((m) => `${names.get(m.medicine) ?? 'Unknown medicine'} × ${m.quantity}`);
+}
 
 function assertReferralNote(v: { outcome?: string | null; referralNote?: string | null }) {
   if (v.outcome === 'referred' && !v.referralNote) {
@@ -98,7 +104,7 @@ async function saveWithAudit(visit: VisitDoc, actorId: Types.ObjectId, opts: Sav
     await visit.save({ session });
     const changes = computeChanges(opts.before, visit.toObject(), AUDITED);
     const [from, to] = [auditedMedicines(stored), auditedMedicines(visit.medicines)];
-    if (!isDeepStrictEqual(from, to)) changes.medicines = { from: opts.before ? from : null, to };
+    if (!isDeepStrictEqual(from, to)) changes.medicines = { from: opts.before ? await medicineLines(from, session) : null, to: await medicineLines(to, session) };
     await recordAudit({ actorId, action: opts.action, entityType: 'visit', entityId: visit._id, changes, note: opts.note }, session);
   });
   return visit.populate(POPULATE);

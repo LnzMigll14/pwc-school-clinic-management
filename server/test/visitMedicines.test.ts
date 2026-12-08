@@ -235,3 +235,15 @@ test("medicine detail links each dispense movement to the visit's student", asyn
   const dispense = res.body.movements.find((m: { type: string }) => m.type === 'dispense');
   expect(dispense.visit).toEqual({ _id: visit._id, student: String(student._id) });
 });
+
+test('the visit audit records medicine changes by name, readable in the edit history', async () => {
+  const { agent, student } = await setup();
+  const med = await medicine(agent, [[10, '2027-09-30']], { name: 'Paracetamol' });
+  const visit = (await agent.post('/api/visits').send(visitBody(student._id, [{ medicineId: med.id, quantity: 2 }]))).body.visit;
+  await agent.patch(`/api/visits/${visit._id}`).send({ medicines: [{ medicineId: med.id, quantity: 1 }] });
+  const audit = (await agent.get(`/api/audit?entityType=visit&entityId=${visit._id}`)).body.entries;
+  const update = audit.find((e: { action: string }) => e.action === 'update');
+  expect(update.changes.medicines).toEqual({ from: ['Paracetamol 500 mg × 2'], to: ['Paracetamol 500 mg × 1'] });
+  const create = audit.find((e: { action: string }) => e.action === 'create');
+  expect(create.changes.medicines).toEqual({ from: null, to: ['Paracetamol 500 mg × 2'] });
+});
