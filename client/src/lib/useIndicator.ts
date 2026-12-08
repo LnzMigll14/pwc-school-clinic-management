@@ -19,7 +19,8 @@ export function useIndicator<T extends HTMLElement>(selector: string, key: unkno
     let animate = lastKey.current !== UNSET && lastKey.current !== key;
     lastKey.current = key;
     const measure = () => {
-      const el = box.querySelector<HTMLElement>(selector);
+      // First visible match: a hidden duplicate (e.g. a nav item shown only on wider screens) has no size.
+      const el = [...box.querySelectorAll<HTMLElement>(selector)].find((x) => x.offsetWidth > 0);
       if (!el) return setStyle((s) => (s.opacity === 0 ? s : { ...s, opacity: 0 }));
       const next = { width: el.offsetWidth, height: el.offsetHeight, transform: `translate(${el.offsetLeft}px, ${el.offsetTop}px)`, opacity: 1 };
       const slide = animate;

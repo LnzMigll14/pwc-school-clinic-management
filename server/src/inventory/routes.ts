@@ -88,7 +88,7 @@ medicinesRouter.get('/:id', async (req, res) => {
   const now = new Date();
   const [batches, movements] = await Promise.all([
     StockBatch.find({ medicine: medicine._id, quantity: { $gt: 0 } }).sort({ expiryDate: 1, receivedAt: 1 }),
-    StockMovement.find({ medicine: medicine._id }).sort({ at: -1, _id: -1 }).limit(50).populate('actor', 'name title'),
+    StockMovement.find({ medicine: medicine._id }).sort({ at: -1, _id: -1 }).limit(50).populate('actor', 'name title').populate('visit', 'student'),
   ]);
   res.json({
     medicine,

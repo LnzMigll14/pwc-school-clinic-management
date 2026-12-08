@@ -37,3 +37,12 @@ export const VITAL_RANGES = {
   bpSystolic: [50, 260],
   bpDiastolic: [30, 160],
 } as const;
+
+// Mirrors server/src/inventory/model.ts.
+export const MEDICINE_FORMS = ['tablet', 'capsule', 'syrup', 'suspension', 'sachet', 'ointment', 'cream', 'solution', 'drops', 'nebule', 'other'] as const;
+export type MedicineForm = (typeof MEDICINE_FORMS)[number];
+
+export const MOVEMENT_LABEL = { restock: 'Restocked', dispense: 'Given on a visit', return: 'Returned from a visit', adjustment: 'Adjusted' } as const;
+
+export const medicineName = (m: { name: string; strength: string }) => `${m.name} ${m.strength}`;
+export const medicineGiven = (m: { medicine: { name: string; strength: string }; quantity: number }) => `${medicineName(m.medicine)} × ${m.quantity}`;

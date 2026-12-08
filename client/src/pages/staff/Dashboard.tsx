@@ -1,4 +1,3 @@
-import { plural } from '../../lib/format';
 import { useState } from 'react';
 import { Loading, Skeleton } from '../../components/Skeleton';
 import { ArrowDown, ArrowUp, Clock, Download, Plus } from 'lucide-react';
@@ -15,7 +14,7 @@ import { PillGroup } from '../../components/PillGroup';
 import { api, errorMessage } from '../../lib/api';
 import { CATEGORY_LABEL, type ComplaintCategory } from '../../lib/labels';
 import { formatFullDate, formatTime } from '../../lib/time';
-import type { Student } from '../../lib/types';
+import type { InventoryAlerts, Student } from '../../lib/types';
 import { ComplaintsDonut, Heatmap, MiniBars, MiniRing, MonthlyChart, type ComplaintCount, type Monthly } from './DashboardCharts';
 import { CountUp } from '../../components/CountUp';
 
@@ -177,23 +176,7 @@ export default function Dashboard() {
                 See visits
               </Link>
             </Card>
-            <Card tone="soft">
-              {/* Chart sits beside the title here: the complaint name needs the full width. */}
-              <div className="flex items-start justify-between gap-3">
-                <div className={`${label} text-muted`}>Top complaint</div>
-                {data.topComplaints.length > 1 && (
-                  <MiniBars small values={data.topComplaints.map((c) => c.count)} highlight={0} label="Visits per complaint this month, most common first" />
-                )}
-              </div>
-              <div className={`${big} mt-1.5 mb-3 truncate`} title={data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : undefined}>
-                {data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}
-              </div>
-              {data.topComplaint && <Chip>{plural(data.topComplaint.count, 'visit')}</Chip>}
-              <span className="ml-1.5 text-sm text-muted">this month</span>
-              <Link to="/visits" className={foot}>
-                See visits
-              </Link>
-            </Card>
+            <MedicineAlertsCard />
           </section>
 
           <section className="mt-5 grid grid-cols-[1fr_1.65fr] gap-5 max-[1100px]:grid-cols-1">
@@ -274,5 +257,21 @@ function DashboardSkeleton() {
         </div>
       </div>
     </Loading>
+  );
+}
+
+/** Stock that needs attention. Counts distinct medicines, since one can be both low and expiring. */
+function MedicineAlertsCard() {
+  const { data } = useQuery({ queryKey: ['inventory', 'alerts'], queryFn: () => api<InventoryAlerts>('/api/inventory/alerts') });
+  const count = data && new Set([...data.lowStock, ...data.expiringSoon, ...data.expired].map((a) => a.medicine._id)).size;
+  return (
+    <Card tone="soft">
+      <div className={`${label} text-muted`}>Medicine alerts</div>
+      <div className={`${big} mt-1.5 mb-3`}>{count === undefined ? '—' : <CountUp value={count} />}</div>
+      {data && (count ? <Chip tone="alert">{`${data.lowStock.length} low · ${data.expiringSoon.length} expiring · ${data.expired.length} expired`}</Chip> : <span className="text-sm text-muted">Stock is fine</span>)}
+      <Link to="/inventory" className={foot}>
+        See inventory
+      </Link>
+    </Card>
   );
 }

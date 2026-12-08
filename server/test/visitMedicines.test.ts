@@ -226,3 +226,12 @@ test("student's /api/me/visits shows medicine names without allocations", async 
   const res = await me.get('/api/me/visits');
   expect(res.body.visits[0].medicines).toEqual([{ medicine: expect.objectContaining({ name: 'Paracetamol', strength: '500 mg' }), quantity: 2 }]);
 });
+
+test("medicine detail links each dispense movement to the visit's student", async () => {
+  const { agent, student } = await setup();
+  const med = await medicine(agent, [[10, '2027-09-30']]);
+  const visit = (await agent.post('/api/visits').send(visitBody(student._id, [{ medicineId: med.id, quantity: 2 }]))).body.visit;
+  const res = await agent.get(`/api/medicines/${med.id}`);
+  const dispense = res.body.movements.find((m: { type: string }) => m.type === 'dispense');
+  expect(dispense.visit).toEqual({ _id: visit._id, student: String(student._id) });
+});

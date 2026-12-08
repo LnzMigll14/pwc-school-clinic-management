@@ -13,6 +13,8 @@ import StudentForm from './pages/staff/StudentForm';
 import VisitForm from './pages/staff/VisitForm';
 import Visits from './pages/staff/Visits';
 import Staff from './pages/staff/Staff';
+import Inventory from './pages/staff/Inventory';
+import MedicinePage from './pages/staff/Medicine';
 import MyRecords from './pages/student/MyRecords';
 
 const staff = (el: React.ReactNode) => (
@@ -50,6 +52,8 @@ export function AppRoutes() {
         <Route path="/students/:id" element={staff(<StudentProfile />)} />
         <Route path="/students/:id/edit" element={staff(<StudentForm />)} />
         <Route path="/staff" element={staff(<Staff />)} />
+        <Route path="/inventory" element={staff(<Inventory />)} />
+        <Route path="/inventory/:id" element={staff(<MedicinePage />)} />
         <Route
           path="/me"
           element={

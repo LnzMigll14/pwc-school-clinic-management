@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { FormError } from '../../components/Field';
 import { Seal } from '../../components/Seal';
 import { api, errorMessage } from '../../lib/api';
-import { CATEGORY_LABEL, OUTCOME_LABEL } from '../../lib/labels';
+import { CATEGORY_LABEL, OUTCOME_LABEL, medicineGiven } from '../../lib/labels';
 import { formatDateTime } from '../../lib/time';
 import type { Student, VisitHistory } from '../../lib/types';
 
@@ -96,6 +96,11 @@ export default function MyRecords() {
                   <p className="mt-1 font-semibold">{CATEGORY_LABEL[v.complaintCategory]}</p>
                   {v.assessment && <p className="break-words text-muted">{v.assessment}</p>}
                   {v.treatment && <p className="break-words text-muted">{v.treatment}</p>}
+                  {v.medicines?.map((m) => (
+                    <p key={m.medicine._id} className="text-muted">
+                      {medicineGiven(m)}
+                    </p>
+                  ))}
                 </>
               )}
             </div>

@@ -53,6 +53,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const openCount = open.data?.total ?? 0;
   const { pathname } = useLocation();
   const nav = useIndicator<HTMLElement>('[aria-current="page"]', `${pathname}|${openCount}`);
+  const onStaff = pathname.startsWith('/staff');
+  // Phones have no room for a fifth pill: Inventory moves into More there.
+  const onInventory = pathname.startsWith('/inventory');
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-12 sm:px-8 sm:pt-7">
@@ -80,17 +83,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavLink to="/students" className={navClass}>
             Students
           </NavLink>
+          <NavLink to="/inventory" className={(s) => `${navClass(s)} max-md:hidden`}>
+            Inventory
+          </NavLink>
           <Menu
             wrapClass="z-10 max-md:flex-1"
             label="More"
-            current={pathname.startsWith('/staff')}
+            current={onStaff || onInventory}
             button={
               <>
                 More <ChevronDown aria-hidden="true" size={16} strokeWidth={2.25} />
               </>
             }
-            className={`press flex items-center justify-center gap-1 rounded-full px-2 py-2.5 text-[15px] font-semibold max-md:w-full max-[360px]:text-sm md:px-5 md:text-base ${pathname.startsWith('/staff') ? 'text-maroon-ink' : 'hover:bg-cream'}`}
+            className={`press flex items-center justify-center gap-1 rounded-full px-2 py-2.5 text-[15px] font-semibold max-md:w-full max-[360px]:text-sm md:px-5 md:text-base ${onStaff ? 'text-maroon-ink' : onInventory ? 'max-md:text-maroon-ink md:hover:bg-cream' : 'hover:bg-cream'}`}
           >
+            <Link to="/inventory" className={`${itemClass} md:hidden`}>
+              Inventory
+            </Link>
             <Link to="/staff" className={itemClass}>
               Staff accounts
             </Link>
