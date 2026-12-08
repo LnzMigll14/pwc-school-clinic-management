@@ -19,9 +19,9 @@ export function TagInput({ label, value, onChange, error, placeholder }: { label
       {value.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5">
           {value.map((t) => (
-            <li key={t} className="inline-flex items-center gap-1 rounded-full bg-card-soft py-0.5 pr-1 pl-3 text-sm font-semibold">
-              <span className="break-all">{t}</span>
-              <button type="button" aria-label={`Remove ${t}`} className="press grid h-6 w-6 place-items-center rounded-full hover:bg-black/10" onClick={() => onChange(value.filter((v) => v !== t))}>
+            <li key={t} className="inline-flex max-w-full items-center gap-1 rounded-xl bg-card-soft py-0.5 pr-1 pl-3 text-sm font-semibold">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t}</span>
+              <button type="button" aria-label={`Remove ${t}`} className="press grid h-6 w-6 shrink-0 place-items-center rounded-full hover:bg-black/10" onClick={() => onChange(value.filter((v) => v !== t))}>
                 <X aria-hidden="true" size={14} strokeWidth={2.5} />
               </button>
             </li>

@@ -8,7 +8,8 @@
     "start": "node --env-file=../.env dist/index.js",
     "test": "vitest run",
     "seed": "tsx --env-file=../.env src/seed/cli.ts",
-    "dev:memory": "tsx src/dev/memory.ts"
+    "dev:memory": "tsx src/dev/memory.ts",
+    "dev:worst": "tsx src/dev/memory.ts --worst"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

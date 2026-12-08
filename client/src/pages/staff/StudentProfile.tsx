@@ -201,8 +201,8 @@ function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentNam
   const vitals = formatVitals(v.vitals);
   return (
     <div className="border-t border-line py-4 first-of-type:border-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid grid-cols-[110px_minmax(0,1fr)] gap-4 text-left">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 max-sm:grid-cols-1 max-sm:gap-3">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid grid-cols-[110px_minmax(0,1fr)] gap-4 text-left max-sm:grid-cols-[84px_minmax(0,1fr)] max-sm:gap-3">
           <span>
             <b className="block">{formatDate(v.timeIn)}</b>
             <small className="text-muted">
@@ -212,10 +212,10 @@ function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentNam
           </span>
           <span className="min-w-0">
             <b className={`block text-base ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</b>
-            <span className={`mt-1 mb-2 block text-sm break-words text-muted ${voided ? 'line-through' : ''}`}>{v.complaintText}</span>
+            <span className={`mt-1 mb-2 block text-sm break-words text-muted ${voided ? 'line-through' : ''} ${open ? '' : 'line-clamp-3'}`}>{v.complaintText}</span>
             <span className="flex flex-wrap gap-1.5">
               {voided ? (
-                <span className="press inline-flex items-center gap-2 rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold text-muted">Voided · {v.voidReason}</span>
+                <span className="inline-flex items-center gap-2 rounded-xl border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold text-muted">Voided · {v.voidReason}</span>
               ) : v.status === 'open' ? (
                 <span className="rounded-full bg-maroon px-2.5 py-0.5 text-xs font-bold text-maroon-ink">Open</span>
               ) : (
@@ -226,7 +226,7 @@ function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentNam
           </span>
         </button>
         {!voided && (
-          <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="flex flex-wrap justify-end gap-1.5 max-sm:justify-start">
             {v.status === 'open' && (
               <Button size="sm" variant="primary" onClick={() => setModal('close')}>
                 Close visit

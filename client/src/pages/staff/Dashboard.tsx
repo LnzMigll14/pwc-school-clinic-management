@@ -1,3 +1,4 @@
+import { plural } from '../../lib/format';
 import { useState } from 'react';
 import { Loading, Skeleton } from '../../components/Skeleton';
 import { ArrowDown, ArrowUp, Clock, Download, Plus } from 'lucide-react';
@@ -187,7 +188,7 @@ export default function Dashboard() {
               <div className={`${big} mt-1.5 mb-3 truncate`} title={data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : undefined}>
                 {data.topComplaint ? CATEGORY_LABEL[data.topComplaint.category] : '—'}
               </div>
-              {data.topComplaint && <Chip>{data.topComplaint.count} visits</Chip>}
+              {data.topComplaint && <Chip>{plural(data.topComplaint.count, 'visit')}</Chip>}
               <span className="ml-1.5 text-sm text-muted">this month</span>
               <Link to="/visits" className={foot}>
                 See visits

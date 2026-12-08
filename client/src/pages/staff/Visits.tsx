@@ -121,7 +121,7 @@ export default function Visits() {
                     <td className={`py-3 pr-3 max-md:hidden ${voided ? 'text-muted line-through' : ''}`}>{CATEGORY_LABEL[v.complaintCategory]}</td>
                     <td className="py-3 pr-3 max-md:max-w-[150px] max-md:p-0 max-md:text-right">
                       {voided ? (
-                        <span className="press inline-flex items-center gap-2 rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
+                        <span className="inline-flex items-center gap-2 rounded-xl border border-dashed border-muted px-2.5 py-0.5 text-xs font-bold break-words text-muted">Voided · {v.voidReason}</span>
                       ) : v.status === 'open' ? (
                         <span className="rounded-full bg-maroon px-2.5 py-0.5 text-xs font-bold text-maroon-ink">Open</span>
                       ) : (

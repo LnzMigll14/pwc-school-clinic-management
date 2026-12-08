@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { PillGroup } from '../../components/PillGroup';
+import { plural } from '../../lib/format';
 import { CATEGORY_LABEL } from '../../lib/labels';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -80,7 +81,7 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
             <div key={k} className="absolute inset-x-0 border-t border-line" style={{ bottom: `calc(28px + ${k * 25}% - ${k * 7}px)` }} aria-hidden="true" />
           ))}
           {avg > 0 && (
-            <div className="absolute inset-x-0 border-t-[1.5px] border-dashed border-[#9C9088]" style={{ bottom: `calc(28px + ${avg / max} * (100% - 28px))` }}>
+            <div className="absolute inset-x-0 z-[2] border-t-[1.5px] border-dashed border-[#9C9088]" style={{ bottom: `calc(28px + ${avg / max} * (100% - 28px))` }}>
               <em className="absolute right-0 -top-3.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs not-italic">avg {Math.round(avg)}</em>
             </div>
           )}
@@ -91,7 +92,7 @@ export function MonthlyChart({ monthly, nowMonth }: { monthly: Monthly; nowMonth
                 key={`${year}-${i}`}
                 tabIndex={0}
                 role="img"
-                aria-label={`${MONTHS[i]} ${year}: ${v} visits`}
+                aria-label={`${MONTHS[i]} ${year}: ${plural(v, 'visit')}`}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}
@@ -174,7 +175,7 @@ function Row({ label, row, shade, day }: { label: string; row: number[]; shade: 
     <>
       <span>{label}</span>
       {row.map((n, c) => (
-        <div key={c} className="h-10 rounded-xl" style={{ background: shade(n) }} title={`${n} visits`} role="img" aria-label={`${day[c]} ${label}: ${n} visits`} />
+        <div key={c} className="h-10 rounded-xl" style={{ background: shade(n) }} title={plural(n, 'visit')} role="img" aria-label={`${day[c]} ${label}: ${plural(n, 'visit')}`} />
       ))}
     </>
   );
@@ -212,7 +213,7 @@ export function ComplaintsDonut({ items }: { items: ComplaintCount[] }) {
               </li>
             ))}
           </ul>
-          <svg viewBox="0 0 200 200" width="190" height="190" className="justify-self-center max-sm:order-first max-sm:h-40 max-sm:w-40" role="img" aria-label={`${total} visits this month by complaint`}>
+          <svg viewBox="0 0 200 200" width="190" height="190" className="justify-self-center max-sm:order-first max-sm:h-40 max-sm:w-40" role="img" aria-label={`${plural(total, 'visit')} this month by complaint`}>
             {items.map((c, i) => {
               const len = (c.count / total) * C;
               const seg = (

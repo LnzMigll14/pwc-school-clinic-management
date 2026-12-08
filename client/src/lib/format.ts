@@ -3,6 +3,7 @@ import { formatDateTime } from './time';
 import type { AuditEntry, Student, Vitals } from './types';
 
 export const fullName = (s: Pick<Student, 'firstName' | 'lastName'> & { middleName?: string }) => [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ');
+export const plural = (n: number, word: string) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 export const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
