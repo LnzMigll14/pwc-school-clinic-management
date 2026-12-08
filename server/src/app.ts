@@ -12,7 +12,7 @@ import { inventoryRouter, medicinesRouter } from './inventory/routes.js';
 
 export function createApp(): express.Express {
   const app = express();
-  app.set('trust proxy', 1); // behind Render's proxy; needed for rate limiting by client IP
+  app.set('trust proxy', 1); // behind the host's proxy (Vercel); needed for rate limiting by client IP
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
