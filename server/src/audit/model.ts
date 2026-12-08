@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-export const AUDIT_ENTITY_TYPES = ['user', 'student', 'visit'] as const;
+export const AUDIT_ENTITY_TYPES = ['user', 'student', 'visit', 'medicine'] as const;
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 
 const auditSchema = new Schema({

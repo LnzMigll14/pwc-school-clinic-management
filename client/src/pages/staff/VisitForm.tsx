@@ -10,10 +10,11 @@ import { EmptyState } from '../../components/EmptyState';
 import { Field, FormError, inputClass } from '../../components/Field';
 import { PillGroup } from '../../components/PillGroup';
 import { api, errorMessage, fieldErrors } from '../../lib/api';
-import { initials } from '../../lib/format';
-import { CATEGORY_LABEL, COMPLAINT_CATEGORIES, OUTCOMES, OUTCOME_LABEL, VITAL_RANGES, type ComplaintCategory, type Outcome } from '../../lib/labels';
-import { formatDate, formatDateTime } from '../../lib/time';
-import type { Student, Visit, VisitHistory } from '../../lib/types';
+import { initials, unitCount } from '../../lib/format';
+import { CATEGORY_LABEL, COMPLAINT_CATEGORIES, OUTCOMES, OUTCOME_LABEL, VITAL_RANGES, medicineName, type ComplaintCategory, type Outcome } from '../../lib/labels';
+import { formatDate, formatDateTime, formatLongDate } from '../../lib/time';
+import type { MedicineRef, MedicineWithStock, Student, Visit, VisitHistory } from '../../lib/types';
+import { X } from 'lucide-react';
 import { StudentRow, useStudentSearch } from './Students';
 import { LIMITS } from '../../lib/limits';
 
@@ -28,7 +29,17 @@ interface Form {
   treatment: string;
   outcome?: Outcome;
   referralNote: string;
+  medicines: MedicineRow[];
 }
+
+interface MedicineRow {
+  key: number;
+  medicineId: string;
+  quantity: string;
+}
+
+let rowKey = 0;
+const MAX_PER_MEDICINE = 1000;
 
 const EMPTY: Form = {
   complaintText: '',
@@ -36,6 +47,7 @@ const EMPTY: Form = {
   assessment: '',
   treatment: '',
   referralNote: '',
+  medicines: [],
 };
 
 const fromVisit = (v: Visit): Form => ({
@@ -46,6 +58,7 @@ const fromVisit = (v: Visit): Form => ({
   treatment: v.treatment ?? '',
   outcome: v.outcome,
   referralNote: v.referralNote ?? '',
+  medicines: (v.medicines ?? []).map((m) => ({ key: rowKey++, medicineId: m.medicine._id, quantity: String(m.quantity) })),
 });
 
 const vitalsOf = (f: Form) => Object.fromEntries(VITAL_KEYS.filter((k) => f.vitals[k].trim()).map((k) => [k, Number(f.vitals[k])]));
@@ -59,13 +72,23 @@ const editBody = (f: Form): Record<string, unknown> => ({
   treatment: f.treatment.trim(),
   outcome: f.outcome,
   referralNote: f.outcome === 'referred' ? f.referralNote.trim() : '',
+  medicines: f.medicines.map((m) => ({ medicineId: m.medicineId, quantity: Number(m.quantity) })),
 });
 
 /** Create body: blanks left out. */
 const createBody = (f: Form) => Object.fromEntries(Object.entries(editBody(f)).filter(([, v]) => v !== '' && v !== undefined && !(typeof v === 'object' && !Object.keys(v as object).length)));
 
-function validate(f: Form) {
+/** `available` is what the server would let this visit hold: on hand now plus what the visit already took. */
+function validate(f: Form, available: (medicineId: string) => number | undefined) {
   const e: Record<string, string> = {};
+  f.medicines.forEach((m, i) => {
+    if (!m.medicineId) e[`medicines.${i}.medicineId`] = 'Choose a medicine or remove this row';
+    else if (f.medicines.findIndex((o) => o.medicineId === m.medicineId) !== i) e[`medicines.${i}.medicineId`] = 'Already listed above: change that row instead';
+    const n = Number(m.quantity);
+    const max = m.medicineId ? available(m.medicineId) : undefined;
+    if (!m.quantity.trim() || !Number.isInteger(n) || n < 1 || n > MAX_PER_MEDICINE) e[`medicines.${i}.quantity`] = 'Enter a whole number, 1 or more';
+    else if (max !== undefined && n > max) e[`medicines.${i}.quantity`] = `Only ${max} on hand`;
+  });
   for (const k of VITAL_KEYS) {
     const raw = f.vitals[k].trim();
     const [lo, hi] = VITAL_RANGES[k];
@@ -114,6 +137,8 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
   const toast = useToast();
   const student = useQuery({ queryKey: ['student', studentId], queryFn: () => api<{ student: Student }>(`/api/students/${studentId}`) });
   const history = useQuery({ queryKey: ['student', studentId, 'visits'], queryFn: () => api<VisitHistory>(`/api/students/${studentId}/visits`) });
+  // Same cache as the inventory list. If it fails, the picker says so and the rest of the form still works.
+  const stock = useQuery({ queryKey: ['medicines', { inactive: false }], queryFn: () => api<{ medicines: MedicineWithStock[] }>('/api/medicines') });
   const original = useRef(visit ? fromVisit(visit) : EMPTY);
   const [form, setForm] = useState<Form>(original.current);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -129,12 +154,21 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
   const s = student.data?.student;
   const name = s ? `${s.firstName} ${s.lastName}` : '';
   const editingOpen = visit?.status === 'open';
+  const stockOf = (medicineId: string) => stock.data?.medicines.find((m) => m._id === medicineId);
+  const alreadyTaken = (medicineId: string) => visit?.medicines?.find((m) => m.medicine._id === medicineId)?.quantity ?? 0;
+  const available = (medicineId: string) => {
+    const m = stockOf(medicineId);
+    return m && m.onHand + alreadyTaken(medicineId);
+  };
+  // A medicine no longer stocked stays pickable on the visit that already has it.
+  const options: MedicineRef[] = [...(stock.data?.medicines ?? []), ...(visit?.medicines ?? []).map((m) => m.medicine).filter((m) => !stockOf(m._id))];
+  const setRow = (key: number, patch: Partial<MedicineRow>) => setForm((f) => ({ ...f, medicines: f.medicines.map((r) => (r.key === key ? { ...r, ...patch } : r)) }));
   const ready = !!form.complaintCategory && !!form.complaintText.trim();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (inFlight.current || !ready) return;
-    const local = validate(form);
+    const local = validate(form, available);
     setErrors(local);
     if (Object.keys(local).length) return;
     inFlight.current = true;
@@ -246,6 +280,36 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
             <Field label="Assessment" maxLength={LIMITS.note} value={form.assessment} onChange={(e) => set('assessment')(e.target.value)} error={errors.assessment} />
             <Field label="Other treatment" maxLength={LIMITS.note} value={form.treatment} onChange={(e) => set('treatment')(e.target.value)} error={errors.treatment} />
 
+            <fieldset className="mb-4.5">
+              <legend className="mb-2 text-sm font-semibold">
+                Medicine given <small className="font-normal text-muted">· taken from stock, earliest expiry first</small>
+              </legend>
+              {stock.error && <p className="mb-2 text-sm text-alert">Couldn't load medicines: {errorMessage(stock.error)}</p>}
+              <ul>
+                {form.medicines.map((row, i) => (
+                  <MedicineRowEditor
+                    key={row.key}
+                    row={row}
+                    options={options}
+                    stock={stockOf(row.medicineId)}
+                    extra={alreadyTaken(row.medicineId)}
+                    allergyName={name.split(' ')[0]}
+                    allergies={s?.allergies ?? []}
+                    medicineError={errors[`medicines.${i}.medicineId`] ?? errors[`medicines.${i}`]}
+                    quantityError={errors[`medicines.${i}.quantity`]}
+                    onChange={(patch) => setRow(row.key, patch)}
+                    onRemove={() => setForm((f) => ({ ...f, medicines: f.medicines.filter((r) => r.key !== row.key) }))}
+                  />
+                ))}
+              </ul>
+              {form.medicines.length < 20 && (
+                <Button size="sm" onClick={() => setForm((f) => ({ ...f, medicines: [...f.medicines, { key: rowKey++, medicineId: '', quantity: '1' }] }))}>
+                  Add medicine
+                </Button>
+              )}
+              {errors.medicines && <p role="alert" className="mt-1 text-xs text-alert">{errors.medicines}</p>}
+            </fieldset>
+
             {editingOpen ? (
               <p className="mb-4.5 text-sm text-muted">This visit is still open. To record the outcome, use Close visit on the student's profile.</p>
             ) : (
@@ -322,6 +386,100 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
         </div>
       </div>
     </>
+  );
+}
+
+function MedicineRowEditor({
+  row,
+  options,
+  stock,
+  extra,
+  allergyName,
+  allergies,
+  medicineError,
+  quantityError,
+  onChange,
+  onRemove,
+}: {
+  row: MedicineRow;
+  options: MedicineRef[];
+  stock?: MedicineWithStock;
+  extra: number;
+  allergyName: string;
+  allergies: string[];
+  medicineError?: string;
+  quantityError?: string;
+  onChange: (patch: Partial<MedicineRow>) => void;
+  onRemove: () => void;
+}) {
+  const id = useId();
+  const picked = options.find((m) => m._id === row.medicineId);
+  const allergy = picked && allergies.find((a) => a.trim() && (picked.name.toLowerCase().includes(a.trim().toLowerCase()) || a.toLowerCase().includes(picked.name.toLowerCase())));
+  return (
+    <li className="mb-3 border-b border-line pb-3">
+      <div className="grid grid-cols-[1fr_96px_auto] items-start gap-2.5">
+        <div className="min-w-0">
+          <label htmlFor={`${id}-m`} className="mb-1.5 block text-sm font-semibold">
+            Medicine
+          </label>
+          <select
+            id={`${id}-m`}
+            className={inputClass}
+            value={row.medicineId}
+            onChange={(e) => onChange({ medicineId: e.target.value })}
+            aria-invalid={medicineError ? true : undefined}
+            aria-describedby={medicineError ? `${id}-m-err` : undefined}
+          >
+            <option value="">Choose…</option>
+            {options.map((m) => (
+              <option key={m._id} value={m._id}>
+                {medicineName(m)} · {m.form}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`${id}-q`} className="mb-1.5 block text-sm font-semibold">
+            Quantity
+          </label>
+          <input
+            id={`${id}-q`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            className={inputClass}
+            value={row.quantity}
+            onChange={(e) => onChange({ quantity: e.target.value })}
+            aria-invalid={quantityError ? true : undefined}
+            aria-describedby={quantityError ? `${id}-q-err` : undefined}
+          />
+        </div>
+        <button type="button" aria-label={`Remove ${picked ? medicineName(picked) : 'this medicine'}`} onClick={onRemove} className="press mt-7 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream">
+          <X aria-hidden="true" size={18} />
+        </button>
+      </div>
+      {medicineError && (
+        <p id={`${id}-m-err`} role="alert" className="mt-1 text-xs text-alert">
+          {medicineError}
+        </p>
+      )}
+      {quantityError && (
+        <p id={`${id}-q-err`} role="alert" className="mt-1 text-xs text-alert">
+          {quantityError}
+        </p>
+      )}
+      {stock && (
+        <p className="mt-1 text-xs text-muted">
+          {unitCount(stock.onHand, stock.unit)} on hand{extra ? ` (plus ${extra} already on this visit)` : ''}
+          {stock.nearestExpiry && ` · next expiry ${formatLongDate(stock.nearestExpiry)}`}
+        </p>
+      )}
+      {allergy && (
+        <p role="alert" className="mt-2 rounded-[14px] bg-[#F9D9D5] px-3 py-2 text-sm font-semibold text-[#7A1A12]">
+          {allergyName} is allergic to {allergy}. Check before giving it.
+        </p>
+      )}
+    </li>
   );
 }
 

@@ -17,7 +17,7 @@ import { TempPasswordModal } from '../../components/TempPasswordModal';
 import { VoidVisitModal } from '../../components/VoidVisitModal';
 import { api, errorMessage } from '../../lib/api';
 import { ageYears, describeAudit, formatVitals, fullName, initials, ordinal } from '../../lib/format';
-import { CATEGORY_LABEL, OUTCOME_LABEL, titledName } from '../../lib/labels';
+import { CATEGORY_LABEL, OUTCOME_LABEL, medicineGiven, titledName } from '../../lib/labels';
 import { formatDate, formatDateTime, formatTime } from '../../lib/time';
 import type { AuditEntry, StaffRef, Student, Visit, VisitHistory } from '../../lib/types';
 
@@ -252,6 +252,18 @@ function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentNam
                 <dd className="break-words">{v.assessment || '—'}</dd>
                 <dt className="text-muted">Treatment</dt>
                 <dd className="break-words">{v.treatment || '—'}</dd>
+                {!!v.medicines?.length && (
+                  <>
+                    <dt className="text-muted">Medicine</dt>
+                    <dd>
+                      {v.medicines.map((m) => (
+                        <span key={m.medicine._id} className="block">
+                          {medicineGiven(m)}
+                        </span>
+                      ))}
+                    </dd>
+                  </>
+                )}
                 {v.referralNote && (
                   <>
                     <dt className="text-muted">Referral note</dt>
@@ -265,7 +277,7 @@ function VisitItem({ v, studentName, startOpen = false }: { v: Visit; studentNam
         </div>
       )}
       {modal === 'close' && <CloseVisitModal visitId={v._id} studentName={studentName} onClose={() => setModal(null)} />}
-      {modal === 'void' && <VoidVisitModal visitId={v._id} onClose={() => setModal(null)} />}
+      {modal === 'void' && <VoidVisitModal visitId={v._id} hasMedicines={!!v.medicines?.length} onClose={() => setModal(null)} />}
     </div>
   );
 }

@@ -1,6 +1,4 @@
-import type { ComplaintCategory, Outcome } from './labels';
-
-export type Ref<T> = T; // populated references from the API
+import type { ComplaintCategory, MedicineForm, Outcome } from './labels';
 
 export interface User {
   _id: string;
@@ -54,7 +52,40 @@ export interface Visit {
   voidReason?: string;
   voidedAt?: string;
   voidedBy?: StaffRef | string;
+  medicines?: VisitMedicine[]; // missing on older data and on students' voided visits
 }
+
+export type MedicineRef = Pick<Medicine, '_id' | 'name' | 'strength' | 'form' | 'unit'>;
+export interface VisitMedicine { medicine: MedicineRef; quantity: number; allocations?: { batch: string; quantity: number }[] }
+
+export interface StockSummary { onHand: number; expiredQuantity: number; nearestExpiry: string | null; lowStock: boolean; expiringSoon: boolean; hasExpired: boolean }
+
+export interface Medicine {
+  _id: string;
+  name: string;
+  strength: string;
+  form: MedicineForm;
+  unit: string;
+  lowStockThreshold: number;
+  active: boolean;
+}
+export type MedicineWithStock = Medicine & StockSummary;
+
+export interface Batch { _id: string; batchNo?: string; initialQuantity: number; quantity: number; expiryDate: string; receivedAt: string; expired: boolean }
+
+export interface Movement {
+  _id: string;
+  batch?: string;
+  type: 'restock' | 'dispense' | 'return' | 'adjustment';
+  quantity: number;
+  visit?: { _id: string; student: string } | string;
+  reason?: string;
+  actor: StaffRef;
+  at: string;
+}
+
+export interface InventoryAlerts { lowStock: AlertItem[]; expiringSoon: AlertItem[]; expired: AlertItem[] }
+type AlertItem = { medicine: Medicine; summary: StockSummary };
 
 export interface VisitHistory { visits: Visit[]; counts: { total: number; thisMonth: number } }
 

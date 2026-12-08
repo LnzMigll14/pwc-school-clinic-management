@@ -1,8 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Router } from 'express';
-import { isValidObjectId, type Types } from 'mongoose';
+import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { computeChanges, recordAudit } from '../audit/record.js';
 import { withTransaction } from '../db.js';
+import { applyMedicineChanges, returnAllocations, type Ctx, type VisitMedicine } from '../inventory/dispense.js';
+import { Medicine } from '../inventory/model.js';
 import { HttpError } from '../lib/errors.js';
 import { LIMITS } from '../lib/limits.js';
 import { startOfManilaMonth } from '../lib/manilaTime.js';
@@ -37,8 +40,20 @@ const editable = z.object({
   treatment: optionalText,
   outcome: z.enum(OUTCOMES).optional(),
   referralNote: optionalText,
+  medicines: z
+    .array(z.object({ medicineId: z.string().refine(isValidObjectId, 'Invalid medicine id'), quantity: z.number().int('Must be a whole number').min(1).max(1000) }))
+    .max(20)
+    .optional(),
 });
-const AUDITED = Object.keys(editable.shape);
+type MedicinesInput = z.infer<typeof editable>['medicines'];
+// medicines are audited separately, without their batch allocations.
+const AUDITED = Object.keys(editable.shape).filter((k) => k !== 'medicines');
+const auditedMedicines = (ms: VisitMedicine[]) => ms.map((m) => ({ medicine: String(m.medicine), quantity: m.quantity }));
+/** "Paracetamol 500 mg × 2", so the edit history stays readable even if the medicine is renamed later. */
+async function medicineLines(ms: { medicine: string; quantity: number }[], session: ClientSession) {
+  const names = new Map((await Medicine.find({ _id: { $in: ms.map((m) => m.medicine) } }, 'name strength').session(session).lean()).map((m) => [String(m._id), `${m.name} ${m.strength}`]));
+  return ms.map((m) => `${names.get(m.medicine) ?? 'Unknown medicine'} × ${m.quantity}`);
+}
 
 function assertReferralNote(v: { outcome?: string | null; referralNote?: string | null }) {
   if (v.outcome === 'referred' && !v.referralNote) {
@@ -52,6 +67,7 @@ const POPULATE = [
   { path: 'student', select: 'studentNumber firstName lastName' },
   { path: 'handledBy', select: 'name title' },
   { path: 'voidedBy', select: 'name title' },
+  { path: 'medicines.medicine', select: 'name strength form unit' },
 ];
 
 async function findVisit(id: string): Promise<VisitDoc> {
@@ -60,14 +76,36 @@ async function findVisit(id: string): Promise<VisitDoc> {
   return visit;
 }
 
-/** Saves the visit and its audit entry atomically, then returns it populated for the response. */
-async function saveWithAudit(visit: VisitDoc, actorId: Types.ObjectId, action: string, before: object | null, note?: string) {
+type SaveOpts = {
+  action: string;
+  before: { status?: string | null } | null;
+  medicines?: MedicinesInput;
+  note?: string;
+  /** Extra stock work inside the transaction, given the visit's medicines as currently stored. */
+  inTransaction?: (stored: VisitMedicine[], ctx: Ctx) => Promise<void>;
+};
+
+/** Saves the visit, its stock changes and its audit entry atomically, then returns it populated for the response. */
+async function saveWithAudit(visit: VisitDoc, actorId: Types.ObjectId, opts: SaveOpts) {
   await withTransaction(async (session) => {
+    const ctx: Ctx = { visitId: visit._id, actorId, now: new Date(), session };
+    let stored: VisitMedicine[] = [];
+    if (opts.before) {
+      // Re-read inside the transaction, so an edit racing a void can't dispense against a voided visit or return stock twice.
+      const fresh = await Visit.findById(visit._id, 'status medicines').session(session).lean();
+      if (!fresh || fresh.status !== opts.before.status) throw new HttpError(409, 'VISIT_CHANGED', 'Someone else just changed this visit. Reload and try again.');
+      stored = fresh.medicines;
+    }
+    if (opts.medicines) {
+      const next = opts.medicines.map((m) => ({ medicine: m.medicineId, quantity: m.quantity }));
+      visit.set('medicines', await applyMedicineChanges(stored, next, ctx));
+    }
+    await opts.inTransaction?.(stored, ctx);
     await visit.save({ session });
-    await recordAudit(
-      { actorId, action, entityType: 'visit', entityId: visit._id, changes: computeChanges(before, visit.toObject(), AUDITED), note },
-      session,
-    );
+    const changes = computeChanges(opts.before, visit.toObject(), AUDITED);
+    const [from, to] = [auditedMedicines(stored), auditedMedicines(visit.medicines)];
+    if (!isDeepStrictEqual(from, to)) changes.medicines = { from: opts.before ? await medicineLines(from, session) : null, to: await medicineLines(to, session) };
+    await recordAudit({ actorId, action: opts.action, entityType: 'visit', entityId: visit._id, changes, note: opts.note }, session);
   });
   return visit.populate(POPULATE);
 }
@@ -109,7 +147,7 @@ visitsRouter.post('/', async (req, res) => {
   const body = parseBody(editable.extend({ studentId: z.string().refine(isValidObjectId, 'Invalid student id') }), req.body);
   assertReferralNote(body);
   if (!(await Student.exists({ _id: body.studentId }))) throw new HttpError(404, 'NOT_FOUND', 'Student not found');
-  const { studentId, ...fields } = body;
+  const { studentId, medicines, ...fields } = body;
   const now = new Date();
   const visit = new Visit({
     ...fields,
@@ -118,7 +156,7 @@ visitsRouter.post('/', async (req, res) => {
     timeIn: now,
     ...(fields.outcome && { timeOut: now, status: 'closed' }),
   });
-  res.status(201).json({ visit: await saveWithAudit(visit, req.user!._id, 'create', null) });
+  res.status(201).json({ visit: await saveWithAudit(visit, req.user!._id, { action: 'create', before: null, medicines }) });
 });
 
 visitsRouter.get('/:id', async (req, res) => {
@@ -131,9 +169,10 @@ visitsRouter.patch('/:id', async (req, res) => {
   if (visit.status === 'voided') throw new HttpError(409, 'VISIT_VOIDED', 'A voided visit cannot be edited');
   if (visit.status === 'open' && body.outcome) throw new HttpError(409, 'VISIT_OPEN', 'Close the visit to record its outcome');
   const before = visit.toObject();
-  visit.set(body);
+  const { medicines, ...fields } = body;
+  visit.set(fields);
   assertReferralNote(visit);
-  res.json({ visit: await saveWithAudit(visit, req.user!._id, 'update', before) });
+  res.json({ visit: await saveWithAudit(visit, req.user!._id, { action: 'update', before, medicines }) });
 });
 
 visitsRouter.post('/:id/close', async (req, res) => {
@@ -143,16 +182,27 @@ visitsRouter.post('/:id/close', async (req, res) => {
   const before = visit.toObject();
   visit.set({ ...body, timeOut: new Date(), status: 'closed' });
   assertReferralNote(visit);
-  res.json({ visit: await saveWithAudit(visit, req.user!._id, 'close', before) });
+  res.json({ visit: await saveWithAudit(visit, req.user!._id, { action: 'close', before }) });
 });
 
 visitsRouter.post('/:id/void', async (req, res) => {
-  const { reason } = parseBody(z.object({ reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(LIMITS.voidReason) }), req.body);
+  const { reason, medicineGiven } = parseBody(
+    z.object({ reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(LIMITS.voidReason), medicineGiven: z.boolean().optional() }),
+    req.body,
+  );
   const visit = await findVisit(req.params.id);
   if (visit.status === 'voided') throw new HttpError(409, 'VISIT_VOIDED', 'This visit is already voided');
   const before = visit.toObject();
   visit.set({ status: 'voided', voidReason: reason, voidedAt: new Date(), voidedBy: req.user!._id });
-  res.json({ visit: await saveWithAudit(visit, req.user!._id, 'void', before, reason) });
+  const note = visit.medicines.length && medicineGiven !== undefined ? `${reason} (medicine ${medicineGiven ? 'was given: stock stays deducted' : 'was not given: stock returned'})` : reason;
+  const inTransaction = async (stored: VisitMedicine[], ctx: Ctx) => {
+    if (!stored.length) return;
+    if (medicineGiven === undefined) {
+      throw new HttpError(400, 'MEDICINE_GIVEN_REQUIRED', 'Say whether the medicine was actually given', [{ path: 'medicineGiven', message: 'Required' }]);
+    }
+    if (!medicineGiven) for (const m of stored) await returnAllocations(m.medicine, m.allocations, ctx);
+  };
+  res.json({ visit: await saveWithAudit(visit, req.user!._id, { action: 'void', before, note, inTransaction }) });
 });
 
 /** Mounted at /api/students/:id/visits behind requireAuth + requireStaff. */
@@ -166,13 +216,14 @@ studentHistoryRouter.get('/', async (req, res) => {
 /** Mounted under /api/me behind requireAuth + requireStudent. */
 export const visitsMeRouter = Router();
 // A voided visit may have been entered for the wrong student: students see only that it was voided.
-const VOIDED_HIDDEN = ['complaintText', 'vitals', 'assessment', 'treatment', 'referralNote', 'voidReason', 'voidedBy'];
+const VOIDED_HIDDEN = ['complaintText', 'vitals', 'assessment', 'treatment', 'referralNote', 'medicines', 'voidReason', 'voidedBy'];
 visitsMeRouter.get('/visits', async (req, res) => {
   const { visits, counts } = await history(req.user!.student!);
   res.json({
     visits: visits.map((v) => {
       const o = v.toJSON() as Record<string, unknown>;
       if (v.status === 'voided') for (const k of VOIDED_HIDDEN) delete o[k];
+      else o.medicines = v.medicines.map((m) => ({ medicine: m.medicine, quantity: m.quantity })); // batch allocations are staff-only
       return o;
     }),
     counts,

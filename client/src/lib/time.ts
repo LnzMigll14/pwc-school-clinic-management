@@ -7,6 +7,8 @@ const fullDate = new Intl.DateTimeFormat('en-PH', { timeZone: TZ, weekday: 'long
 
 export const formatTime = (iso: string) => timeFmt.format(new Date(iso));
 export const formatFullDate = (d: Date) => fullDate.format(d);
+/** "Mar 1, 2027" in Manila. */
+export const formatLongDate = (iso: string) => longDate.format(new Date(iso));
 
 /** "Today", "Yesterday", "Dec 2", or "Dec 2, 2025" for other years (Manila days). */
 export function formatDate(iso: string, now = new Date()): string {
