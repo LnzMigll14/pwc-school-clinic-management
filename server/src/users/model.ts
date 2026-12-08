@@ -13,12 +13,15 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true },
     mustChangePassword: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
+    // Bumped on password change; tokens carrying an older value are refused.
+    tokenVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,
     toJSON: {
       transform: (_doc, ret: Record<string, unknown>) => {
         delete ret.passwordHash;
+        delete ret.tokenVersion;
         delete ret.__v;
         return ret;
       },

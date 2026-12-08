@@ -129,6 +129,7 @@ visitsRouter.patch('/:id', async (req, res) => {
   const body = parseBody(editable.partial(), req.body);
   const visit = await findVisit(req.params.id);
   if (visit.status === 'voided') throw new HttpError(409, 'VISIT_VOIDED', 'A voided visit cannot be edited');
+  if (visit.status === 'open' && body.outcome) throw new HttpError(409, 'VISIT_OPEN', 'Close the visit to record its outcome');
   const before = visit.toObject();
   visit.set(body);
   assertReferralNote(visit);

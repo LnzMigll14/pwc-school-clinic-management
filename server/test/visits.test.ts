@@ -74,8 +74,9 @@ test('valid vitals are stored', async () => {
 test('referred without referralNote is rejected on create, PATCH and close', async () => {
   const { agent, student } = await setup();
   expect((await agent.post('/api/visits').send({ ...base(student._id), outcome: 'referred' })).status).toBe(400);
+  const closed = (await agent.post('/api/visits').send({ ...base(student._id), outcome: 'back_to_class' })).body.visit;
+  expect((await agent.patch(`/api/visits/${closed._id}`).send({ outcome: 'referred' })).status).toBe(400);
   const v = (await agent.post('/api/visits').send(base(student._id))).body.visit;
-  expect((await agent.patch(`/api/visits/${v._id}`).send({ outcome: 'referred' })).status).toBe(400);
   expect((await agent.post(`/api/visits/${v._id}/close`).send({ outcome: 'referred' })).status).toBe(400);
   const ok = await agent.post(`/api/visits/${v._id}/close`).send({ outcome: 'referred', referralNote: 'Davao Doctors Hospital ER' });
   expect(ok.status).toBe(200);
@@ -182,4 +183,13 @@ test('complaint text over 2,000 characters is rejected', async () => {
   const res = await agent.post('/api/visits').send({ ...base(student._id), complaintText: 'x'.repeat(2001) });
   expect(res.status).toBe(400);
   expect((await agent.post('/api/visits').send({ ...base(student._id), complaintText: 'x'.repeat(2000) })).status).toBe(201);
+});
+
+test('an open visit cannot get an outcome by editing; it must be closed', async () => {
+  const { agent, student } = await setup();
+  const v = (await agent.post('/api/visits').send(base(student._id))).body.visit;
+  const res = await agent.patch(`/api/visits/${v._id}`).send({ outcome: 'sent_home' });
+  expect(res.status).toBe(409);
+  expect(res.body.error.code).toBe('VISIT_OPEN');
+  expect((await Visit.findById(v._id))!.outcome).toBeUndefined();
 });

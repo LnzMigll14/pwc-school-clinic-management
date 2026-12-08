@@ -14,7 +14,8 @@ export const authRouter = Router();
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  skip: () => config.isTest,
+  skipSuccessfulRequests: true, // only failures count: a whole campus shares one IP
+  skip: () => config.isTest && process.env.RATE_LIMIT_IN_TESTS !== '1',
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   handler: (_req, res) => {
@@ -28,14 +29,12 @@ const DUMMY_HASH = hashPassword('dummy-password-for-timing');
 async function finishLogin(res: Response, user: UserDoc | null, password: string) {
   const ok = await verifyPassword(password, user?.passwordHash ?? (await DUMMY_HASH));
   if (!user || !user.active || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Incorrect login details');
-  res.cookie('token', signToken(String(user._id)), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.isProd,
-    maxAge: SESSION_MS,
-    path: '/',
-  });
+  setSessionCookie(res, user);
   res.json({ user });
+}
+
+function setSessionCookie(res: Response, user: UserDoc) {
+  res.cookie('token', signToken(String(user._id), user.tokenVersion), { httpOnly: true, sameSite: 'lax', secure: config.isProd, maxAge: SESSION_MS, path: '/' });
 }
 
 authRouter.post('/staff/login', loginLimiter, async (req, res) => {
@@ -71,6 +70,8 @@ authRouter.post('/change-password', requireAuth, async (req, res) => {
   }
   user.passwordHash = await hashPassword(newPassword);
   user.mustChangePassword = false;
+  user.tokenVersion += 1; // signs out every other session
   await user.save();
+  setSessionCookie(res, user); // keeps this one
   res.status(204).end();
 });

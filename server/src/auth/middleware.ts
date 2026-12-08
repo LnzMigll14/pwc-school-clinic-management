@@ -16,7 +16,7 @@ const ALLOWED_BEFORE_PASSWORD_CHANGE = new Set(['/api/auth/me', '/api/auth/logou
 export const requireAuth: RequestHandler = async (req, _res, next) => {
   const payload = typeof req.cookies?.token === 'string' ? verifyToken(req.cookies.token) : null;
   const user = payload ? await User.findById(payload.sub) : null;
-  if (!user || !user.active) throw new HttpError(401, 'UNAUTHENTICATED', 'Please log in');
+  if (!user || !user.active || user.tokenVersion !== payload!.v) throw new HttpError(401, 'UNAUTHENTICATED', 'Please log in');
   if (user.mustChangePassword && !ALLOWED_BEFORE_PASSWORD_CHANGE.has(req.originalUrl.split('?')[0])) {
     throw new HttpError(403, 'PASSWORD_CHANGE_REQUIRED', 'You must change your password first');
   }

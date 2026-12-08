@@ -75,3 +75,25 @@ test('logout clears cookie', async () => {
   expect((await agent.post('/api/auth/logout')).status).toBe(204);
   expect((await agent.get('/api/auth/me')).status).toBe(401);
 });
+
+test('rate limit counts only failed logins, so a shared campus IP is not locked out by successful ones', async () => {
+  process.env.RATE_LIMIT_IN_TESTS = '1';
+  try {
+    const { user } = await createStaff();
+    const login = (password: string) => request(app()).post('/api/auth/staff/login').send({ email: user.email, password });
+    for (let i = 0; i < 12; i++) expect((await login(TEST_PASSWORD)).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await login('wrong-password')).status).toBe(401);
+    expect((await login(TEST_PASSWORD)).status).toBe(429);
+  } finally {
+    delete process.env.RATE_LIMIT_IN_TESTS;
+  }
+});
+
+test('changing your password ends your other sessions but keeps this one', async () => {
+  const { user, password } = await createStaff();
+  const here = await loginAs(user, password);
+  const elsewhere = await loginAs(user, password);
+  expect((await here.post('/api/auth/change-password').send({ currentPassword: password, newPassword: 'BrandNew456!' })).status).toBe(204);
+  expect((await here.get('/api/staff')).status).toBe(200);
+  expect((await elsewhere.get('/api/auth/me')).status).toBe(401);
+});
