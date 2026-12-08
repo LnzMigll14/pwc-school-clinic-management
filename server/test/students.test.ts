@@ -127,3 +127,18 @@ test('deactivated student account cannot log in; reset-password works', async ()
   const r2 = await request(createApp()).post('/api/auth/student/login').send({ studentNumber: student.studentNumber, password: reset.body.tempPassword });
   expect(r2.status).toBe(200);
 });
+
+test('names over 80 characters are rejected; exactly 80 is accepted', async () => {
+  const agent = await staffAgent();
+  const long = await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00081', firstName: 'A'.repeat(81) }));
+  expect(long.status).toBe(400);
+  expect(long.body.error.details.map((d: { path: string }) => d.path)).toContain('firstName');
+  const ok = await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00080', firstName: 'A'.repeat(80) }));
+  expect(ok.status).toBe(201);
+});
+
+test('an allergy over 100 characters is rejected', async () => {
+  const agent = await staffAgent();
+  const res = await agent.post('/api/students').send(studentInput({ studentNumber: '2025-00101', allergies: ['x'.repeat(101)] }));
+  expect(res.status).toBe(400);
+});

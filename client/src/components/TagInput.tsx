@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { inputClass } from './Field';
+import { LIMITS } from '../lib/limits';
 
 /** Enter (or leaving the box) adds a tag; × removes one. */
 export function TagInput({ label, value, onChange, error, placeholder }: { label: string; value: string[]; onChange: (v: string[]) => void; error?: string; placeholder?: string }) {
@@ -30,6 +31,7 @@ export function TagInput({ label, value, onChange, error, placeholder }: { label
       )}
       <input
         id={id}
+        maxLength={LIMITS.tag}
         className={inputClass}
         value={draft}
         placeholder={placeholder}

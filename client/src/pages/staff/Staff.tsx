@@ -15,6 +15,7 @@ import { TempPasswordModal } from '../../components/TempPasswordModal';
 import { api, errorMessage, fieldErrors } from '../../lib/api';
 import { STAFF_TITLES, titledName } from '../../lib/labels';
 import type { User } from '../../lib/types';
+import { LIMITS } from '../../lib/limits';
 
 type Title = (typeof STAFF_TITLES)[number];
 
@@ -139,13 +140,13 @@ function AddStaffModal({ onClose, onAdded }: { onClose: () => void; onAdded: (u:
     <Modal title="Add staff" onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <FormError message={errors.form} />
-        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="off" />
+        <Field label="Name" maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="off" />
         <p id="title-label" className="mb-2 text-sm font-semibold">
           Title
         </p>
         <PillGroup variant="pills" labelledBy="title-label" options={STAFF_TITLES.map((t) => ({ value: t, label: t }))} value={title} onChange={setTitle} />
         {errors.title && <p role="alert" className="mt-1 text-xs text-alert">{errors.title}</p>}
-        <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} className="mt-4" autoComplete="off" />
+        <Field label="Email" type="email" maxLength={LIMITS.email} value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} className="mt-4" autoComplete="off" />
         <div className="mt-6 flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busy}>

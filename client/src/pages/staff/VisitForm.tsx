@@ -15,6 +15,7 @@ import { CATEGORY_LABEL, COMPLAINT_CATEGORIES, OUTCOMES, OUTCOME_LABEL, VITAL_RA
 import { formatDate, formatDateTime } from '../../lib/time';
 import type { Student, Visit, VisitHistory } from '../../lib/types';
 import { StudentRow, useStudentSearch } from './Students';
+import { LIMITS } from '../../lib/limits';
 
 type VitalKey = keyof typeof VITAL_RANGES;
 const VITAL_KEYS = Object.keys(VITAL_RANGES) as VitalKey[];
@@ -81,7 +82,7 @@ function TextArea({ label, value, onChange, error, rows = 3 }: { label: ReactNod
       <label htmlFor={id} className="mb-2 block text-sm font-semibold">
         {label}
       </label>
-      <textarea id={id} rows={rows} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} />
+      <textarea id={id} rows={rows} maxLength={LIMITS.note} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} />
       {error && <p id={`${id}-err`} role="alert" className="mt-1 text-xs text-alert">{error}</p>}
     </div>
   );
@@ -242,8 +243,8 @@ function VisitEditor({ studentId, visit, navigate, qc }: { studentId: string; vi
               </div>
             </fieldset>
 
-            <Field label="Assessment" value={form.assessment} onChange={(e) => set('assessment')(e.target.value)} error={errors.assessment} />
-            <Field label="Other treatment" value={form.treatment} onChange={(e) => set('treatment')(e.target.value)} error={errors.treatment} />
+            <Field label="Assessment" maxLength={LIMITS.note} value={form.assessment} onChange={(e) => set('assessment')(e.target.value)} error={errors.assessment} />
+            <Field label="Other treatment" maxLength={LIMITS.note} value={form.treatment} onChange={(e) => set('treatment')(e.target.value)} error={errors.treatment} />
 
             {editingOpen ? (
               <p className="mb-4.5 text-sm text-muted">This visit is still open. To record the outcome, use Close visit on the student's profile.</p>

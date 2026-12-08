@@ -7,29 +7,30 @@ import { generateTempPassword } from '../auth/tempPassword.js';
 import { computeChanges, recordAudit } from '../audit/record.js';
 import { withTransaction } from '../db.js';
 import { HttpError } from '../lib/errors.js';
+import { LIMITS } from '../lib/limits.js';
 import { parseBody, parseQuery } from '../lib/validate.js';
 import { User } from '../users/model.js';
 import { Student } from './model.js';
 
-const text = z.string().trim().min(1);
-const optionalText = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().optional());
-const list = z.array(z.string().trim().min(1));
+const text = (max: number) => z.string().trim().min(1).max(max);
+const optionalText = (max: number) => z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(max).optional());
+const list = z.array(z.string().trim().min(1).max(LIMITS.tag)).max(LIMITS.tags);
 
 const studentBody = z.object({
-  studentNumber: text,
-  firstName: text,
-  middleName: optionalText,
-  lastName: text,
+  studentNumber: text(LIMITS.studentNumber),
+  firstName: text(LIMITS.name),
+  middleName: optionalText(LIMITS.name),
+  lastName: text(LIMITS.name),
   sex: z.enum(['F', 'M']),
   birthDate: z.coerce.date().refine((d) => d < new Date(), 'Birth date must be in the past'),
-  program: text,
+  program: text(LIMITS.program),
   yearLevel: z.number().int().min(1).max(5),
-  contactNumber: optionalText,
+  contactNumber: optionalText(LIMITS.phone),
   guardian: z.object({
-    name: text,
-    relationship: text,
-    phone: text,
-    email: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.email().trim().toLowerCase().optional()),
+    name: text(LIMITS.name),
+    relationship: text(LIMITS.relationship),
+    phone: text(LIMITS.phone),
+    email: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.email().trim().toLowerCase().max(LIMITS.email).optional()),
   }),
   allergies: list,
   conditions: list,

@@ -176,3 +176,10 @@ test('student view of a voided visit carries no clinical details or void reason'
   expect(voided.status).toBe('voided');
   for (const k of ['complaintText', 'assessment', 'treatment', 'vitals', 'voidReason', 'voidedBy', 'referralNote']) expect(voided).not.toHaveProperty(k);
 });
+
+test('complaint text over 2,000 characters is rejected', async () => {
+  const { agent, student } = await setup();
+  const res = await agent.post('/api/visits').send({ ...base(student._id), complaintText: 'x'.repeat(2001) });
+  expect(res.status).toBe(400);
+  expect((await agent.post('/api/visits').send({ ...base(student._id), complaintText: 'x'.repeat(2000) })).status).toBe(201);
+});

@@ -9,6 +9,7 @@ import { withTransaction } from '../db.js';
 import { HttpError } from '../lib/errors.js';
 import { parseBody } from '../lib/validate.js';
 import { STAFF_TITLES, User } from '../users/model.js';
+import { LIMITS } from '../lib/limits.js';
 
 export const staffRouter = Router();
 staffRouter.use(requireAuth, requireStaff);
@@ -27,7 +28,7 @@ staffRouter.get('/', async (_req, res) => {
 
 staffRouter.post('/', async (req, res) => {
   const body = parseBody(
-    z.object({ name: z.string().trim().min(1), title: z.enum(STAFF_TITLES), email: z.email().trim().toLowerCase() }),
+    z.object({ name: z.string().trim().min(1).max(LIMITS.name), title: z.enum(STAFF_TITLES), email: z.email().trim().toLowerCase().max(LIMITS.email) }),
     req.body,
   );
   const tempPassword = generateTempPassword();
@@ -45,7 +46,7 @@ staffRouter.post('/', async (req, res) => {
 
 staffRouter.patch('/:id', async (req, res) => {
   const body = parseBody(
-    z.object({ name: z.string().trim().min(1).optional(), title: z.enum(STAFF_TITLES).optional(), active: z.boolean().optional() }),
+    z.object({ name: z.string().trim().min(1).max(LIMITS.name).optional(), title: z.enum(STAFF_TITLES).optional(), active: z.boolean().optional() }),
     req.body,
   );
   const user = await findStaff(req.params.id);

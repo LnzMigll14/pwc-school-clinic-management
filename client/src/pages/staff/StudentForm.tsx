@@ -10,6 +10,7 @@ import { TagInput } from '../../components/TagInput';
 import { TempPasswordModal } from '../../components/TempPasswordModal';
 import { api, errorMessage, fieldErrors } from '../../lib/api';
 import type { Student } from '../../lib/types';
+import { LIMITS } from '../../lib/limits';
 
 interface Form {
   studentNumber: string;
@@ -170,11 +171,11 @@ export default function StudentForm() {
       <FormError message={errors.form} />
 
       <Section title="Student">
-        {text('studentNumber', 'Student number', { placeholder: 'e.g. 2024-00123', autoComplete: 'off' })}
-        {text('program', 'Program', { placeholder: 'e.g. BS Nursing' })}
-        {text('firstName', 'First name')}
-        {text('middleName', 'Middle name', { hint: 'Optional' })}
-        {text('lastName', 'Last name')}
+        {text('studentNumber', 'Student number', { maxLength: LIMITS.studentNumber, placeholder: 'e.g. 2024-00123', autoComplete: 'off' })}
+        {text('program', 'Program', { maxLength: LIMITS.program, placeholder: 'e.g. BS Nursing' })}
+        {text('firstName', 'First name', { maxLength: LIMITS.name })}
+        {text('middleName', 'Middle name', { maxLength: LIMITS.name, hint: 'Optional' })}
+        {text('lastName', 'Last name', { maxLength: LIMITS.name })}
         {text('birthDate', 'Birth date', { type: 'date' })}
         <Select label="Sex" value={form.sex} onChange={set('sex')} error={errors.sex}>
           <option value="">Choose…</option>
@@ -189,7 +190,7 @@ export default function StudentForm() {
             </option>
           ))}
         </Select>
-        {text('contactNumber', 'Contact number', { type: 'tel', hint: 'Optional' })}
+        {text('contactNumber', 'Contact number', { type: 'tel', maxLength: LIMITS.phone, hint: 'Optional' })}
       </Section>
 
       <Section title="Health">
@@ -198,10 +199,10 @@ export default function StudentForm() {
       </Section>
 
       <Section title="Guardian">
-        {gText('name', 'Guardian name')}
-        {gText('relationship', 'Relationship', { placeholder: 'e.g. Mother' })}
-        {gText('phone', 'Guardian phone', { type: 'tel' })}
-        {gText('email', 'Guardian email', { type: 'email', hint: 'Optional. Used for clinic notices.' })}
+        {gText('name', 'Guardian name', { maxLength: LIMITS.name })}
+        {gText('relationship', 'Relationship', { maxLength: LIMITS.relationship, placeholder: 'e.g. Mother' })}
+        {gText('phone', 'Guardian phone', { type: 'tel', maxLength: LIMITS.phone })}
+        {gText('email', 'Guardian email', { type: 'email', maxLength: LIMITS.email, hint: 'Optional. Used for clinic notices.' })}
       </Section>
 
       <div className="flex justify-end gap-2.5">

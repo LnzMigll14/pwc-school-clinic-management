@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { FormError, inputClass } from './Field';
 import { Modal } from './Modal';
 import { PillGroup } from './PillGroup';
+import { LIMITS } from '../lib/limits';
 
 const OPTIONS = OUTCOMES.map((o) => ({ value: o, label: OUTCOME_LABEL[o] }));
 
@@ -52,6 +53,7 @@ export function CloseVisitModal({ visitId, studentName, onClose }: { visitId: st
             <textarea
               id="referral-note"
               rows={3}
+              maxLength={LIMITS.note}
               className={inputClass}
               value={note}
               onChange={(e) => setNote(e.target.value)}

@@ -90,3 +90,8 @@ test('student gets 403 on staff routes', async () => {
   expect((await agent.get('/api/staff')).status).toBe(403);
   expect((await agent.post('/api/staff').send({ name: 'X', title: 'Nurse', email: 'x@test.local' })).status).toBe(403);
 });
+
+test('staff name over 80 characters returns 400', async () => {
+  const { agent } = await staffAgent();
+  expect((await agent.post('/api/staff').send({ name: 'A'.repeat(81), title: 'Nurse', email: 'long@test.local' })).status).toBe(400);
+});

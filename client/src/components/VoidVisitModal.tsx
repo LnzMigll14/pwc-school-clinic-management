@@ -5,6 +5,7 @@ import { api, errorMessage, fieldErrors } from '../lib/api';
 import { Button } from './Button';
 import { FormError, inputClass } from './Field';
 import { Modal } from './Modal';
+import { LIMITS } from '../lib/limits';
 
 /** Voiding keeps the visit on record, struck through, with the reason. */
 export function VoidVisitModal({ visitId, onClose }: { visitId: string; onClose: () => void }) {
@@ -41,6 +42,7 @@ export function VoidVisitModal({ visitId, onClose }: { visitId: string; onClose:
         <textarea
           id="void-reason"
           rows={3}
+          maxLength={LIMITS.voidReason}
           className={inputClass}
           value={reason}
           onChange={(e) => setReason(e.target.value)}

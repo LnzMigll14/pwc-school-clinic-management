@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { computeChanges, recordAudit } from '../audit/record.js';
 import { withTransaction } from '../db.js';
 import { HttpError } from '../lib/errors.js';
+import { LIMITS } from '../lib/limits.js';
 import { startOfManilaMonth } from '../lib/manilaTime.js';
 import { parseBody, parseQuery } from '../lib/validate.js';
 import { Student } from '../students/model.js';
@@ -27,10 +28,10 @@ const vitals = z
     path: ['bpDiastolic'],
   });
 
-const optionalText = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().optional());
+const optionalText = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().trim().max(LIMITS.note).optional());
 const editable = z.object({
   complaintCategory: z.enum(COMPLAINT_CATEGORIES),
-  complaintText: z.string().trim().min(1),
+  complaintText: z.string().trim().min(1).max(LIMITS.note),
   vitals: vitals.optional(),
   assessment: optionalText,
   treatment: optionalText,
@@ -145,7 +146,7 @@ visitsRouter.post('/:id/close', async (req, res) => {
 });
 
 visitsRouter.post('/:id/void', async (req, res) => {
-  const { reason } = parseBody(z.object({ reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)') }), req.body);
+  const { reason } = parseBody(z.object({ reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(LIMITS.voidReason) }), req.body);
   const visit = await findVisit(req.params.id);
   if (visit.status === 'voided') throw new HttpError(409, 'VISIT_VOIDED', 'This visit is already voided');
   const before = visit.toObject();
