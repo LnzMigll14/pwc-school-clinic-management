@@ -1,13 +1,17 @@
+import { Types } from 'mongoose';
 import { hashPassword } from '../auth/password.js';
 import { AuditLog } from '../audit/model.js';
 import { startOfManilaDay } from '../lib/manilaTime.js';
 import { Student } from '../students/model.js';
 import { User } from '../users/model.js';
+import { allocateFefo, InsufficientStockError } from '../inventory/fefo.js';
+import { Medicine, StockBatch, StockMovement } from '../inventory/model.js';
+import { COMPLAINT_MEDICINES, SEED_MEDICINES } from './medicines.js';
 import type { ComplaintCategory, Outcome } from '../visits/constants.js';
 import { Visit } from '../visits/model.js';
 import { ALLERGIES, CONDITIONS, FEMALE_FIRST, LAST, MALE_FIRST, MIDDLE, PROGRAMS, RELATIONSHIPS } from './names.js';
 
-export type SeedSummary = { staff: number; students: number; visits: number; demo: { staffEmail: string; studentNumber: string } };
+export type SeedSummary = { staff: number; students: number; visits: number; medicines: number; demo: { staffEmail: string; studentNumber: string } };
 
 const DEMO_STAFF_EMAIL = 'demo.staff@pwc-clinic.test';
 const DEMO_STUDENT_NUMBER = '2024-00001';
@@ -51,7 +55,15 @@ export async function seed(opts: { now?: Date; random?: () => number; password: 
     return pairs[pairs.length - 1][0];
   };
 
-  await Promise.all([User.deleteMany({}), Student.deleteMany({}), Visit.deleteMany({}), AuditLog.deleteMany({})]);
+  await Promise.all([
+    User.deleteMany({}),
+    Student.deleteMany({}),
+    Visit.deleteMany({}),
+    AuditLog.deleteMany({}),
+    Medicine.deleteMany({}),
+    StockBatch.deleteMany({}),
+    StockMovement.deleteMany({}),
+  ]);
   const passwordHash = await hashPassword(opts.password); // once: hashing per account would take ~30 s
 
   const staff = await User.insertMany([
@@ -113,6 +125,7 @@ export async function seed(opts: { now?: Date; random?: () => number; password: 
       const handler = pick(staff);
       const voided = !isOpen && rnd() < 0.01;
       visits.push({
+        _id: new Types.ObjectId(),
         student: pick(students)._id,
         handledBy: handler._id,
         timeIn,
@@ -138,7 +151,66 @@ export async function seed(opts: { now?: Date; random?: () => number; password: 
       });
     }
   }
+  const medicineCount = await seedInventory(visits, students, staff[1]._id, today, rnd, int, pick);
   await Visit.insertMany(visits);
 
-  return { staff: staff.length, students: students.length, visits: visits.length, demo: { staffEmail: DEMO_STAFF_EMAIL, studentNumber: DEMO_STUDENT_NUMBER } };
+  return { staff: staff.length, students: students.length, visits: visits.length, medicines: medicineCount, demo: { staffEmail: DEMO_STAFF_EMAIL, studentNumber: DEMO_STUDENT_NUMBER } };
+}
+
+/**
+ * Medicines, batches with restock movements, and ~70% of non-voided visits given medicine that fits the
+ * complaint, allocated earliest-expiry-first at each visit's time. Mutates `visits` to add their medicines.
+ */
+async function seedInventory(
+  visits: Record<string, unknown>[],
+  students: { _id: Types.ObjectId; allergies: string[] }[],
+  receiver: Types.ObjectId,
+  today: number,
+  rnd: () => number,
+  int: (min: number, max: number) => number,
+  pick: <T>(xs: readonly T[]) => T,
+): Promise<number> {
+  const medicines = await Medicine.insertMany(SEED_MEDICINES.map(({ key: _key, batches: _batches, ...m }) => m));
+  const byKey = new Map(SEED_MEDICINES.map((m, i) => [m.key, medicines[i]]));
+  const batches = SEED_MEDICINES.flatMap((m, i) =>
+    m.batches.map(([qty, receivedDaysAgo, expiresIn]) => ({
+      _id: new Types.ObjectId(),
+      medicine: medicines[i]._id,
+      initialQuantity: qty,
+      quantity: qty,
+      receivedAt: new Date(today - receivedDaysAgo * DAY + 60 * 60_000), // 08:00 Manila
+      expiryDate: new Date(today + expiresIn * DAY),
+    })),
+  );
+  const movements: Record<string, unknown>[] = batches.map((b) => ({ medicine: b.medicine, batch: b._id, type: 'restock', quantity: b.quantity, actor: receiver, at: b.receivedAt }));
+  const allergiesOf = new Map(students.map((s) => [String(s._id), s.allergies.map((a) => a.toLowerCase())]));
+
+  const inOrder = [...visits].sort((a, b) => (a.timeIn as Date).getTime() - (b.timeIn as Date).getTime());
+  for (const v of inOrder) {
+    const options = COMPLAINT_MEDICINES[v.complaintCategory as ComplaintCategory];
+    if (v.status === 'voided' || !options || rnd() >= 0.7) continue;
+    const [key, min, max] = pick(options);
+    const medicine = byKey.get(key)!;
+    const quantity = int(min, max);
+    if (allergiesOf.get(String(v.student))!.some((a) => medicine.name.toLowerCase().includes(a))) continue;
+    const timeIn = v.timeIn as Date;
+    const usable = batches.filter((b) => b.medicine.equals(medicine._id) && b.receivedAt <= timeIn);
+    let allocations;
+    try {
+      allocations = allocateFefo(usable.map((b) => ({ id: String(b._id), quantity: b.quantity, expiryDate: b.expiryDate, receivedAt: b.receivedAt })), quantity, timeIn);
+    } catch (e) {
+      if (e instanceof InsufficientStockError) continue; // never seed negative stock
+      throw e;
+    }
+    for (const a of allocations) {
+      const b = batches.find((x) => String(x._id) === a.batchId)!;
+      b.quantity -= a.quantity;
+      movements.push({ medicine: medicine._id, batch: b._id, type: 'dispense', quantity: -a.quantity, visit: v._id, actor: v.handledBy, at: timeIn });
+    }
+    v.medicines = [{ medicine: medicine._id, quantity, allocations: allocations.map((a) => ({ batch: a.batchId, quantity: a.quantity })) }];
+  }
+
+  await StockBatch.insertMany(batches);
+  await StockMovement.insertMany(movements);
+  return medicines.length;
 }

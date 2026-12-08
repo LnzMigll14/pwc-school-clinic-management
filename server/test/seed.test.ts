@@ -63,3 +63,62 @@ test('same random function gives same student numbers', async () => {
   const second = (await Student.find().sort({ studentNumber: 1 }).lean()).map((s) => s.studentNumber);
   expect(second).toEqual(first);
 });
+
+test('seed creates medicines with at least 2 low-stock, 2 expiring-soon, 1 expired', async () => {
+  const { summarizeStock } = await import('../src/inventory/fefo.js');
+  const { Medicine, StockBatch } = await import('../src/inventory/model.js');
+  const summary = await seed(opts());
+  const medicines = await Medicine.find().lean();
+  expect(summary.medicines).toBe(medicines.length);
+  expect(medicines.length).toBeGreaterThanOrEqual(15);
+  const batches = await StockBatch.find().lean();
+  const summaries = medicines.map((m) =>
+    summarizeStock(
+      batches.filter((b) => b.medicine.equals(m._id)).map((b) => ({ id: String(b._id), quantity: b.quantity, expiryDate: b.expiryDate, receivedAt: b.receivedAt })),
+      m.lowStockThreshold,
+      NOW,
+    ),
+  );
+  expect(summaries.filter((s) => s.lowStock).length).toBeGreaterThanOrEqual(2);
+  expect(summaries.filter((s) => s.expiringSoon).length).toBeGreaterThanOrEqual(2);
+  expect(summaries.filter((s) => s.hasExpired).length).toBeGreaterThanOrEqual(1);
+});
+
+test('stock invariant holds for every batch, and seeded visits carry medicines', async () => {
+  const { StockBatch, StockMovement } = await import('../src/inventory/model.js');
+  await seed(opts());
+  const movements = await StockMovement.find().lean();
+  for (const b of await StockBatch.find().lean()) {
+    const sum = movements.filter((m) => m.batch?.equals(b._id)).reduce((s, m) => s + m.quantity, 0);
+    expect(b.quantity).toBe(sum);
+    expect(b.quantity).toBeGreaterThanOrEqual(0);
+  }
+  const withMeds = await Visit.countDocuments({ status: { $ne: 'voided' }, 'medicines.0': { $exists: true } });
+  const all = await Visit.countDocuments({ status: { $ne: 'voided' } });
+  expect(withMeds / all).toBeGreaterThan(0.5);
+  for (const v of await Visit.find({ 'medicines.0': { $exists: true } }).lean()) {
+    for (const m of v.medicines) expect(m.allocations.reduce((s, a) => s + a.quantity, 0)).toBe(m.quantity);
+  }
+});
+
+test('seeded dispenses never come from a batch expired, or not yet received, at the visit time', async () => {
+  const { isExpired } = await import('../src/inventory/fefo.js');
+  const { StockBatch } = await import('../src/inventory/model.js');
+  await seed(opts());
+  const batches = new Map((await StockBatch.find().lean()).map((b) => [String(b._id), b]));
+  const students = new Map((await Student.find().lean()).map((s) => [String(s._id), s]));
+  const { Medicine } = await import('../src/inventory/model.js');
+  const names = new Map((await Medicine.find().lean()).map((m) => [String(m._id), m.name.toLowerCase()]));
+  for (const v of await Visit.find({ 'medicines.0': { $exists: true } }).lean()) {
+    for (const m of v.medicines) {
+      for (const a of m.allocations) {
+        const b = batches.get(String(a.batch))!;
+        expect(isExpired(b.expiryDate, v.timeIn)).toBe(false);
+        expect(b.receivedAt <= v.timeIn).toBe(true);
+      }
+      // Never seed a medicine the student is allergic to.
+      const allergies = students.get(String(v.student))!.allergies.map((x) => x.toLowerCase());
+      expect(allergies.some((x) => names.get(String(m.medicine))!.includes(x))).toBe(false);
+    }
+  }
+});

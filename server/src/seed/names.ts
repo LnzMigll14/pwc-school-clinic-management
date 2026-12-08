@@ -30,5 +30,5 @@ export const PROGRAMS = [
   'AB Communication',
 ];
 export const RELATIONSHIPS = ['Mother', 'Father', 'Guardian', 'Aunt', 'Grandmother'];
-export const ALLERGIES = ['Penicillin', 'Shrimp', 'Peanuts', 'Aspirin', 'Sulfa drugs', 'Dust mites', 'Crab'];
+export const ALLERGIES = ['Penicillin', 'Shrimp', 'Peanuts', 'Aspirin', 'Mefenamic acid', 'Sulfa drugs', 'Dust mites', 'Crab'];
 export const CONDITIONS = ['Asthma', 'Hypertension', 'Migraine', 'Hyperacidity', 'G6PD deficiency', 'Allergic rhinitis'];
