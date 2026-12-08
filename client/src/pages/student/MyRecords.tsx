@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { Loading, Skeleton, SkeletonRows } from '../../components/Skeleton';
 import { useAuth } from '../../auth/AuthProvider';
 import { AllergyBox } from '../../components/AllergyBox';
@@ -23,9 +24,14 @@ export default function MyRecords() {
     <main className="mx-auto max-w-[480px] px-4.5 pt-6 pb-10">
       <div className="mb-4.5 flex items-center justify-between">
         <Seal size={38} />
-        <button type="button" className="font-semibold text-muted underline-offset-4 hover:underline" onClick={() => logout()}>
-          Log out
-        </button>
+        <div className="flex items-center gap-4">
+          <Link to="/change-password" className="font-semibold text-muted underline-offset-4 hover:underline">
+            Change password
+          </Link>
+          <button type="button" className="font-semibold text-muted underline-offset-4 hover:underline" onClick={() => logout()}>
+            Log out
+          </button>
+        </div>
       </div>
       {profile.error && <FormError message={errorMessage(profile.error)} />}
       {!s && !profile.error && (

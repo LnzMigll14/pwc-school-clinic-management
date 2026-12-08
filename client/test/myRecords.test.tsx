@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { screen } from '@testing-library/react';
 import { mockApi, renderApp, studentUser, type Routes } from './util';
 
@@ -59,4 +60,13 @@ test('renders no staff navigation', async () => {
   expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Edit|Void|Close visit/ })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+});
+
+test('student can open the change password page, and Back returns to their records', async () => {
+  setup();
+  renderApp('/me');
+  await userEvent.click(await screen.findByRole('link', { name: 'Change password' }));
+  expect(await screen.findByRole('heading', { name: 'Change your password' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+  expect(await screen.findByRole('heading', { name: 'Hi, Maria' })).toBeInTheDocument();
 });
