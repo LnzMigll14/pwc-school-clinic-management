@@ -332,7 +332,7 @@ function PickStudent({ onPick }: { onPick: (id: string) => void }) {
       <h1 className="mt-7 mb-1.5 text-[30px] font-bold sm:text-[40px] tracking-tight">New visit</h1>
       <p className="mb-5.5 text-muted">First, find the student.</p>
       <Card className="max-w-[720px]">
-        <input type="search" aria-label="Search students" placeholder="Name or student number" className={`${inputClass} mb-4 text-base`} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <input type="search" enterKeyHint="search" aria-label="Search students" placeholder="Name or student number" className={`${inputClass} mb-4 text-base`} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         {error && <FormError message={errorMessage(error)} />}
         {data && data.students.length === 0 && <EmptyState>{term ? `No students match “${term}”.` : 'No students yet.'}</EmptyState>}
         <ul>

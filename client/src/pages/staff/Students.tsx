@@ -56,6 +56,7 @@ export default function Students() {
       <Card>
         <input
           type="search"
+          enterKeyHint="search"
           aria-label="Search students"
           placeholder="Name or student number"
           className={`${inputClass} mb-5 text-base`}

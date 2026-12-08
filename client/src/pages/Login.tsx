@@ -39,7 +39,7 @@ export default function Login() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="grid min-h-svh place-items-center px-4 py-10">
       <div className="w-full max-w-[420px]">
         <div className="mb-8 flex flex-col items-center text-center">
           <Seal size={96} />
